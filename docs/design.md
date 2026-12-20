@@ -289,6 +289,9 @@ GenX left unchanged (StartCap = EndCap).
   when they are in the pool, and of all the matched units otherwise. This option has not been reviewed.
 - New nuclear goes to the bus of the pool's oldest kept nuclear unit, else the pool's largest-load bus;
   `--nuclear-bus POOL=BUS` chooses another. This rule has not been reviewed.
+- New nuclear is one unit per pool by default, as siting.py wrote it, so the parity tests still compare it with the
+  Python version's. `--nuclear-units sampled` instead splits it into units whose sizes are drawn from existing reactors
+  (`docs/usage.md`, "New nuclear units"). This option has not been reviewed.
 - Nuclear's cost (this replaces the last sentence of the neighbors' hydrogen item below, which kept nuclear's fixed
   cost): each nuclear unit, in New York and in the neighbor regions, takes GenX's cost: the fuel
   price, averaged over the hours of `Fuels_data.csv`, times the heat rate, plus variable O&M. The neighbors' nuclear

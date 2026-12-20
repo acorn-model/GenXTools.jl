@@ -16,8 +16,9 @@ written_rows(pool, group, mw) = DataFrame(pool=collect(String, pool), group=fill
     build_run(genx, run, out; cpa_path=nothing, case_id=nothing, iteration=nothing, mga=nothing, gas_scale=1.0,
               gas_method="oldest_first", seed=0, fuel_prices=nothing, pre_retire=nothing, split_combined=false,
               hydrogen_heat_rate=HYDROGEN_HEAT_RATE, hydrogen_fuel_price=HYDROGEN_FUEL_PRICE, nuclear_bus=nothing,
-              within_zone="load", transmission=nothing, network=nothing,
-              interface_limits=default_interface_limits(), offshore_sites=default_offshore_sites(), genx_case=nothing)
+              nuclear_units="pool", nuclear_unit_sizes=default_nuclear_unit_sizes(), within_zone="load",
+              transmission=nothing, network=nothing, interface_limits=default_interface_limits(),
+              offshore_sites=default_offshore_sites(), genx_case=nothing)
 
 Write an ACORN run's config/gen/ from one GenX solution: every generator and storage file.
 
@@ -42,7 +43,10 @@ Writes to <out>/config/gen/:
   the GenX case's nuclear resources (`thermal_costs`): fuel price times heat rate plus variable O&M. The case is
   `genx_case`, or `genx` when it is a case directory, and a solution with nuclear and no case is an error.
   nuclear_config.csv's floor_practice and floor_engineering are New York's nuclear output floors, as fractions of
-  available capacity, from data/nuclear_output_floors.csv (`nuclear_floors`);
+  available capacity, from data/nuclear_output_floors.csv (`nuclear_floors`). New nuclear is one unit per pool with
+  `nuclear_units="pool"`; with `nuclear_units="sampled"`, it is one or more units whose sizes are drawn at random,
+  seeded by `seed`, from the reactors in `nuclear_unit_sizes` (by default the operating US reactors in EIA-860 for
+  2019), as `nuclear` describes;
 - sites.csv: one row per unit that needs an hourly series (wind, utility and distributed solar, hydro), with its
   config file, class, GenX resource, pool, zone, bus, latitude and longitude for the weather series, and Pmax. The
   source column says how the unit was placed: cpa (from candidate project areas; cpas and max_km give the number of
@@ -52,7 +56,9 @@ Writes to <out>/config/gen/:
   with within_zone="anchor") or reference plant (a scaled hydro plant). The weather repository reads this file;
 - capacity_check.csv: GenX's capacity and the capacity written, per pool and group of classes;
 - nuclear_report.csv and hydrogen_report.csv: the nuclear units kept and the gas units each hydrogen technology was
-  matched to.
+  matched to;
+- nuclear_drawn_units.csv, with `nuclear_units="sampled"`: each new nuclear unit, its pool, bus and Pmax, and the
+  reactor its size was drawn from.
 
 Wind and solar units get new names (<technology>_<bus>, <technology>_<site> for offshore wind at a lease site,
 dpv_<bus>) that the reference run's series files lack; until
@@ -62,9 +68,13 @@ function build_run(genx::AbstractString, run::AbstractString, out::AbstractStrin
                    iteration=nothing, mga=nothing, gas_scale::Real=1.0, gas_method::AbstractString="oldest_first",
                    seed::Integer=0, fuel_prices=nothing, pre_retire=nothing, split_combined::Bool=false,
                    hydrogen_heat_rate=HYDROGEN_HEAT_RATE, hydrogen_fuel_price::Real=HYDROGEN_FUEL_PRICE,
-                   nuclear_bus=nothing, within_zone::AbstractString="load", transmission=nothing, network=nothing,
+                   nuclear_bus=nothing, nuclear_units::AbstractString="pool",
+                   nuclear_unit_sizes=default_nuclear_unit_sizes(), within_zone::AbstractString="load",
+                   transmission=nothing, network=nothing,
                    interface_limits::AbstractString=default_interface_limits(),
                    offshore_sites=default_offshore_sites(), genx_case=nothing)
+    nuclear_units in ("pool", "sampled") ||
+        throw(ArgumentError("nuclear_units is \"pool\" or \"sampled\", not $(repr(nuclear_units))"))
     cap = read_capacity(genx; case_id, iteration, mga)
     nuclear_resources = cap.resource[cap.cls .== "nuclear"]
     case = something(genx_case, isdir(genx) ? genx : nothing, Some(nothing))
@@ -89,10 +99,12 @@ function build_run(genx::AbstractString, run::AbstractString, out::AbstractStrin
         fleet = fleet[.!in(gone).(fleet.PTID), :]
     end
 
-    nuclear_units, nuclear_report = nuclear(cap, buses; new_bus=nuclear_bus, costs=nuclear_costs)
-    ny_floors = nuclear_floors("NY", np_sum(nuclear_units.Pmax))
-    nuclear_units.floor_practice = fill(ny_floors.practice, nrow(nuclear_units))
-    nuclear_units.floor_engineering = fill(ny_floors.engineering, nrow(nuclear_units))
+    unit_sizes = nuclear_units == "sampled" ? nuclear_unit_sizes : nothing
+    nuclear_rows, nuclear_report, nuclear_drawn = nuclear(cap, buses; new_bus=nuclear_bus, costs=nuclear_costs,
+                                                          unit_sizes, seed)
+    ny_floors = nuclear_floors("NY", np_sum(nuclear_rows.Pmax))
+    nuclear_rows.floor_practice = fill(ny_floors.practice, nrow(nuclear_rows))
+    nuclear_rows.floor_engineering = fill(ny_floors.engineering, nrow(nuclear_rows))
     hydrogen_units, hydrogen_report = hydrogen(cap, buses, fleet, retired; heat_rate=hydrogen_heat_rate,
                                                fuel_price=hydrogen_fuel_price, seed, within_zone)
     pumped = pumped_hydro(cap, buses)
@@ -111,13 +123,14 @@ function build_run(genx::AbstractString, run::AbstractString, out::AbstractStrin
     upv = wind_solar(cap, buses, SOLAR, read_table(joinpath(ref, "solar_upv_config.csv")), cpas)
 
     unit_cols = ["Name", "bus_id", "zone", "latitude", "longitude", "Pmax"]
-    for (name, df) in ["nuclear_config.csv" => nuclear_units, "hydrogen_config.csv" => hydrogen_units,
+    for (name, df) in ["nuclear_config.csv" => nuclear_rows, "hydrogen_config.csv" => hydrogen_units,
                        "pumped_config.csv" => pumped, "storage_config.csv" => battery, "solar_dpv_config.csv" => dpv,
                        "hydro_config.csv" => hydro_units, "wind_config.csv" => wind[:, unit_cols],
                        "solar_upv_config.csv" => upv[:, unit_cols]]
         write_table(joinpath(gen, name), df)
     end
     write_table(joinpath(gen, "nuclear_report.csv"), nuclear_report; float_format="%.1f")
+    unit_sizes === nothing || write_table(joinpath(gen, "nuclear_drawn_units.csv"), nuclear_drawn; float_format="%.1f")
     write_table(joinpath(gen, "hydrogen_report.csv"), hydrogen_report; float_format="%.2f")
 
     dpv_source = within_zone == "load" ? "bus load" : "bus"
@@ -138,14 +151,14 @@ function build_run(genx::AbstractString, run::AbstractString, out::AbstractStrin
     write_table(joinpath(gen, "sites.csv"), sites)
 
     written = vcat(written_rows(pool_of.(kept.zone), "natural_gas", kept.Pmax),
-                   written_rows(pool_of.(nuclear_units.zone), "nuclear", nuclear_units.Pmax),
+                   written_rows(pool_of.(nuclear_rows.zone), "nuclear", nuclear_rows.Pmax),
                    written_rows(pool_of.(hydrogen_units.zone), "hydrogen", hydrogen_units.pmax),
                    written_rows(pool_of.(pumped.zone), "pumped_hydro", pumped.power_mw),
                    written_rows(pool_of.(battery.zone), "battery", battery.EndCap),
                    DataFrame(pool=sites.pool, group=[get(CHECK_GROUP, c, c) for c in sites.cls], mw=sites.Pmax))
     check = capacity_check(cap, written)
     write_table(joinpath(gen, "capacity_check.csv"), check; float_format="%.1f")
-    println("wrote $gen: $(nrow(nuclear_units)) nuclear, $(nrow(hydrogen_units)) hydrogen, $(nrow(pumped)) pumped " *
+    println("wrote $gen: $(nrow(nuclear_rows)) nuclear, $(nrow(hydrogen_units)) hydrogen, $(nrow(pumped)) pumped " *
             "hydro, $(nrow(battery)) storage, $(nrow(wind)) wind, $(nrow(upv)) utility solar, $(nrow(dpv)) " *
             "distributed solar and $(nrow(hydro_units)) hydro units")
     off = check[(abs.(check.difference_mw) .> 1) .& (check.note .== ""), :]

@@ -101,7 +101,8 @@ function cli_settings(; testing::Bool=false)
         "--seed"
             arg_type = Int
             default = 0
-            help = "seed for random gas retirement and hydrogen sampling"
+            help = "seed for random gas retirement, hydrogen sampling and new nuclear units drawn with " *
+                   "--nuclear-units sampled"
         "--pre-retire"
             help = "CSV of gas PTIDs to retire first"
         "--split-combined"
@@ -121,6 +122,15 @@ function cli_settings(; testing::Bool=false)
             action = :append_arg
             metavar = "POOL=BUS"
             help = "bus for a pool's new nuclear, e.g. G-I=73 (repeatable)"
+        "--nuclear-units"
+            default = "pool"
+            range_tester = in(("pool", "sampled"))
+            help = "pool: each pool's new nuclear as one unit; sampled: as one or more units whose sizes are " *
+                   "drawn from existing reactors (--nuclear-unit-sizes) and scaled to the pool's new nuclear"
+        "--nuclear-unit-sizes"
+            default = default_nuclear_unit_sizes()
+            help = "CSV of reactors to draw unit sizes from, with columns plant, unit and mw (default: the " *
+                   "operating US reactors in EIA-860 for 2019)"
         "--within-zone"
             default = "load"
             range_tester = in(WITHIN_ZONE)
@@ -336,6 +346,7 @@ function run_command(args::AbstractVector{<:AbstractString}; testing::Bool=false
                   fuel_prices=a["fuel-prices"], pre_retire=a["pre-retire"], split_combined=a["split-combined"],
                   hydrogen_heat_rate=rate, hydrogen_fuel_price=a["hydrogen-fuel-price"],
                   nuclear_bus=Dict(key_value(x, v -> parse(Int, v)) for x in a["nuclear-bus"]),
+                  nuclear_units=a["nuclear-units"], nuclear_unit_sizes=a["nuclear-unit-sizes"],
                   within_zone=a["within-zone"], transmission=a["transmission"], network=a["network"],
                   interface_limits=a["interface-limits"],
                   offshore_sites=a["offshore-sites"] == "none" ? nothing : a["offshore-sites"], genx_case=a["case"])
