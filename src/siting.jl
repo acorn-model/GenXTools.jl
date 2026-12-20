@@ -42,8 +42,9 @@
 #   else at the bus of the pool's oldest kept nuclear unit, else at the pool's bus with the largest baseline load.
 # - Hydro: the reference run's plants in each pool are scaled to GenX's hydro capacity there (conventional and small
 #   hydro together); GenX hydro in a pool with no reference plant is an error.
-# - Biomass and flexible demand are not written: ACORN models neither. Biomass is left out because it is small;
-#   flexible demand awaits a plan (docs/design.md). capacity_check() reports both.
+# - Biomass and flexible demand are not written. Biomass is left out because it is small. ACORN's flexible_demand
+#   option (v0.3.0 or later) lets the model shift part of each load bus's EV and residential heat-pump load, in place
+#   of GenX's flexible-demand capacity. capacity_check() reports both, each with its note in NOT_WRITTEN.
 
 const MIN_MW = 0.01
 """NIAGARA W (Lewiston) and NEW SEATHED (Blenheim-Gilboa), as in test_run."""
@@ -58,7 +59,9 @@ const NEW_NUCLEAR_PMIN = 0.3
 const WIND = ("onshore_wind_existing", "onshore_wind_new", "offshore_wind")
 const SOLAR = ("solar_existing", "solar_new")
 const DISTRIBUTED = ("distributed_generation", "rooftop_pv")
-const NOT_MODELED = ("biomass", "flexible_demand")
+"""The groups that are not written, with the note capacity_check() gives each."""
+const NOT_WRITTEN = Dict("biomass" => "left out because it is small",
+                         "flexible_demand" => "ACORN can shift EV and heat-pump load instead")
 const EXISTING_NUCLEAR = r"nuclear_\d+"
 const NEW_NUCLEAR = r"nuclear_nuclear_moderate_\d+"
 const NUCLEAR_COLUMNS = ["Name", "bus_id", "PG", "QG", "Qmax", "Qmin", "Vn", "Base_power", "Status", "Pmax", "Pmin",
@@ -469,7 +472,6 @@ function capacity_check(capacity::AbstractDataFrame, written::AbstractDataFrame)
                     genx_mw=[get(genx, k, 0.0) for k in keys_], written_mw=[get(done, k, 0.0) for k in keys_])
     out.difference_mw = out.written_mw .- out.genx_mw
     out = out[(abs.(out.genx_mw) .> MIN_MW) .| (abs.(out.written_mw) .> MIN_MW), :]
-    # the note keeps ACORN's old name (sienna_ny), as the Python version wrote it, so that the files stay the same
-    out.note = [g in NOT_MODELED ? "not modeled in sienna_ny" : "" for g in out.group]
+    out.note = [get(NOT_WRITTEN, g, "") for g in out.group]
     return out
 end

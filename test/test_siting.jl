@@ -277,13 +277,16 @@ lookup(df, key, value, k) = only(df[df[!, key] .== k, value])
         @test all(39.0 .< off.latitude .< 41.5) && all(-74.0 .< off.longitude .< -70.0)
     end
 
-    @testset "the capacity check groups classes and flags unmodeled ones" begin
+    @testset "the capacity check groups classes and notes the groups it does not write" begin
         cap = capacity_table(("NY_Z_K_distributed_generation_1", "distributed_generation", 10.0),
                              ("NY_Z_K_respv_class1_moderate_0", "rooftop_pv", 5.0),
-                             ("NY_Z_K_biomass_1", "biomass", 3.0))
+                             ("NY_Z_K_biomass_1", "biomass", 3.0),
+                             ("NY_Z_K_trans_light_duty_1", "flexible_demand", 4.0))
         written = DataFrame(pool=["K"], group=["distributed_solar"], mw=[15.0])
         c = G.capacity_check(cap, written)
         @test lookup(c, :group, :difference_mw, "distributed_solar") == 0.0
-        @test lookup(c, :group, :note, "biomass") == "not modeled in sienna_ny"
+        @test lookup(c, :group, :note, "distributed_solar") == ""
+        @test lookup(c, :group, :note, "biomass") == "left out because it is small"
+        @test lookup(c, :group, :note, "flexible_demand") == "ACORN can shift EV and heat-pump load instead"
     end
 end

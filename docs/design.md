@@ -167,7 +167,9 @@ polygons could be an optional extra.
    so the difference is accepted.
 3. Biomass (171 MW in the least-cost case) is left out because it is small.
 4. Flexible demand (1,219 MW in the least-cost case) will be a virtual battery (the proposal below, item 3), built on a
-   later fork of sienna_ny, not this one.
+   later fork of sienna_ny, not this one. Update: ACORN.jl's `flexible_demand` option (v0.3.0) instead lets the model
+   serve part of the EV and residential heat-pump load earlier or later, with NYSERDA's values for 2040 by default.
+   GenX's flexible-demand capacity is therefore still not written.
 
 ## Decision on new generation within a zone
 
@@ -198,6 +200,9 @@ polygons could be an optional extra.
    1,000 MW.
 
 ## Flexible demand (proposal; virtual battery chosen, for a later fork)
+
+This proposal was not built; ACORN.jl's `flexible_demand` option took its place ("Decisions on heat rates, gas, biomass
+and flexible demand", item 4).
 
 In the least-cost case, New York's flexible demand is 1,200 MW of light-duty EV charging (`trans_light_duty_1`) and
 19 MW of residential water heating (`res_water_heat_1`); the other three flexible-demand technologies (residential
@@ -433,4 +438,5 @@ within a tolerance needed these choices:
   bit for 3 to 4% of arguments, and `asin` for 0.8%.
 - Floats are written in Python's shortest-repr notation (`1e-05`, `1e+16`), or with the fixed decimals (`%.1f`, `%.2f`,
   `%.4f`) that the Python version gave some files.
-- `capacity_check.csv` keeps the note "not modeled in sienna_ny", as the Python version wrote it.
+
+`docs/parity.md` lists the outputs that depart from the Python version on purpose.
