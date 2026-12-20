@@ -67,6 +67,12 @@ hydrogen units take the heat rate of the retired gas units. They were written by
 this version and replacing those entries and copies; `record_python.sh` would put the Python version's back. In genx_lc
 the changes alter the three thermal files, `capacity_check.csv` and `hydrogen_report.csv`.
 
+`capacity_check.csv`'s notes also differ. The Python version wrote "not modeled in sienna_ny" for both biomass and
+flexible demand. The Julia version writes "left out because it is small" for biomass and "ACORN can shift EV and
+heat-pump load instead" for flexible demand, since ACORN's `flexible_demand` option lets the model shift part of the EV
+and residential heat-pump load in place of GenX's flexible-demand capacity. The copies of the two `capacity_check.csv`
+files in `test/parity/python/` hold these notes, and the parity manifest holds their hashes.
+
 On macOS on Apple silicon, numpy's `sin`, `cos` and `asin` give the C library's results, which the Julia version calls,
 so the recorded outputs hold for that platform; a build on Linux has not been compared. The Julia version's sums by
 group follow pandas 3.1.2, so a Python build with another pandas version can differ from the recorded outputs in the

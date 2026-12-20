@@ -1,6 +1,6 @@
 pool,group,genx_mw,written_mw,difference_mw,note
 A,battery,859.1,859.1,0.0,
-A,biomass,23.3,0.0,-23.3,not modeled in sienna_ny
+A,biomass,23.3,0.0,-23.3,left out because it is small
 A,distributed_solar,720.8,720.8,0.0,
 A,hydro,2400.1,2400.1,0.0,
 A,natural_gas,120.5,130.0,9.5,
@@ -9,7 +9,7 @@ A,utility_solar,249.5,249.5,0.0,
 A,wind,907.5,907.5,0.0,
 B,battery,864.2,864.2,0.0,
 B,distributed_solar,925.9,925.9,0.0,
-B,flexible_demand,70.7,0.0,-70.7,not modeled in sienna_ny
+B,flexible_demand,70.7,0.0,-70.7,ACORN can shift EV and heat-pump load instead
 B,hydro,300.2,300.2,0.0,
 B,nuclear,581.3,581.3,0.0,
 B,utility_solar,1662.5,1662.5,0.0,

@@ -157,8 +157,10 @@ function build_run(genx::AbstractString, run::AbstractString, out::AbstractStrin
         println()
     end
     skipped = check[check.note .!= "", :]
-    nrow(skipped) > 0 && println("not written (not modeled in ACORN): " *
-                                 join(["$(r.group) $(pyformat("%.0f", r.genx_mw)) MW in $(r.pool)"
-                                       for r in eachrow(skipped)], ", "))
+    for g in unique(skipped.group)
+        s = skipped[skipped.group .== g, :]
+        println("$g not written ($(first(s.note))): " *
+                join(["$(pyformat("%.0f", r.genx_mw)) MW in $(r.pool)" for r in eachrow(s)], ", "))
+    end
     return check
 end
