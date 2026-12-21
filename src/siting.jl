@@ -38,8 +38,10 @@
 #   in-service date, each only if retiring it brings the pool's nuclear closer to GenX's existing nuclear there, as
 #   gas.jl retires gas units; a pool can keep a reactor and end above GenX's capacity, by at most half that reactor's
 #   size. Where GenX has more existing nuclear than the units, none are added; capacity_check() reports the
-#   difference. New nuclear is one unit per pool, with Pmin = NEW_NUCLEAR_PMIN x Pmax, at a bus given by the caller,
-#   else at the bus of the pool's oldest kept nuclear unit, else at the pool's bus with the largest baseline load.
+#   difference. New nuclear is one unit per pool or, given a table of reactor sizes, one or more units whose sizes are
+#   drawn from it (by default the operating US reactors in EIA-860 for 2019, src/data/eia860_nuclear_units_2019.csv).
+#   Each new unit has Pmin = NEW_NUCLEAR_PMIN x Pmax and sits at a bus given by the caller, else at the bus of the
+#   pool's oldest kept nuclear unit, else at the pool's bus with the largest baseline load.
 # - Hydro: the reference run's plants in each pool are scaled to GenX's hydro capacity there (conventional and small
 #   hydro together); GenX hydro in a pool with no reference plant is an error.
 # - Biomass and flexible demand are not written. Biomass is left out because it is small. ACORN's flexible_demand
@@ -190,13 +192,61 @@ function read_nuclear_fleet(path=nothing; goldbook=nothing)
     return f
 end
 
+"""The path of the table of operating US reactors in EIA-860 for 2019, whose sizes `nuclear` can draw new units
+from."""
+default_nuclear_unit_sizes() = joinpath(DATA, "eia860_nuclear_units_2019.csv")
+
+"""A table of reactor sizes, from a CSV file or a DataFrame, with the columns `plant`, `unit` and `mw`. Throws an
+ArgumentError if a column is missing, the table has no rows, or an `mw` is missing or not positive."""
+read_nuclear_unit_sizes(path::AbstractString) =
+    read_nuclear_unit_sizes(read_table(path; types=Dict("plant" => String, "unit" => String)); what=path)
+function read_nuclear_unit_sizes(t::AbstractDataFrame; what="the unit sizes")
+    for c in ("plant", "unit", "mw")
+        c in names(t) || throw(ArgumentError("$what has no column $c"))
+    end
+    nrow(t) > 0 || throw(ArgumentError("$what has no rows"))
+    all(x -> !ismissing(x) && x > 0, t.mw) || throw(ArgumentError("$what has an mw that is missing or not positive"))
+    return t
+end
+
+"""The seed of a pool's draws: `seed` followed by the bytes of the pool's name, read as one integer, so that each
+pool's generator depends only on `seed` and the pool's name."""
+pool_seed(seed::Integer, pool::AbstractString) = foldl((s, b) -> s << 8 + b, codeunits(pool); init=big(seed))
+
 """
-    nuclear(capacity, buses; fleet=nothing, new_bus=nothing, costs=nothing)
+    draw_units(mw, sizes, rng) -> Vector{Int}
+
+Indices into `sizes`, unit sizes in MW, drawn at random with replacement from the NPRandom generator `rng` to make up
+`mw`: the first draw is always kept; after it, a draw is kept if it brings the total of the kept draws at least as
+close to `mw`, and drawing stops at the first draw that would not, or once the total reaches `mw`.
+"""
+function draw_units(mw::Real, sizes::AbstractVector{<:Real}, rng)
+    picks, total = Int[], 0.0
+    while total < mw
+        i = NPRandom.integers(rng, length(sizes)) + 1
+        isempty(picks) || total + sizes[i] / 2 <= mw || break
+        push!(picks, i)
+        total += sizes[i]
+    end
+    return picks
+end
+
+"""
+    nuclear(capacity, buses; fleet=nothing, new_bus=nothing, costs=nothing, unit_sizes=nothing, seed=0)
 
 nuclear_config.csv: existing units retired oldest first to GenX's existing nuclear, plus new nuclear. With `costs`, a
 Dict from GenX resource to marginal cost in \$/MWh, each unit gets COST_1: the EndCap-weighted mean of the costs of
-the GenX resources it stands for (its pool's existing or new nuclear). Returns (units, report); report has one
-row per pool with GenX's and the kept existing capacity.
+the GenX resources it stands for (its pool's existing or new nuclear). Returns (units, report, drawn); report has
+one row per pool with GenX's and the kept existing capacity, and drawn one row per new unit drawn from `unit_sizes`
+(none without it).
+
+New nuclear is one unit per pool, `NewNuclear_<bus>`. `unit_sizes` is a table of existing reactors with the columns
+`plant`, `unit` and `mw`: a CSV file, such as `default_nuclear_unit_sizes()`, or a DataFrame. With it, new nuclear is
+instead one or more units per pool, `NewNuclear_<bus>_<k>`, whose sizes are drawn from the table's `mw`
+(`draw_units`) and then scaled by one factor so that they add up to the pool's new nuclear. The draws for each pool
+are numpy's `default_rng(pool_seed(seed, pool))` draws (NPRandom), so a pool's unit sizes depend only on `seed`, the
+pool, its new nuclear and `unit_sizes`. `drawn` gives each new unit's pool, name, bus and Pmax, and the reactor it was
+drawn from: its `plant`, generator ID (`unit`) and size (`unit_mw`).
 
 Existing units are retired whole, by the rule `match_gas` uses for gas: in order of in-service date, a unit is retired
 if retiring it brings the pool closer to GenX's existing nuclear, which is when its Pmax is less than twice the
@@ -205,8 +255,10 @@ retire is within MIN_MW of zero or below zero, or when no units are left. The Py
 until the retired capacity reached the excess, so the last unit retired could take the pool below GenX's existing
 nuclear by up to that reactor's size. Where GenX has more existing nuclear than the units, none are added.
 """
-function nuclear(capacity::AbstractDataFrame, buses::AbstractDataFrame; fleet=nothing, new_bus=nothing, costs=nothing)
+function nuclear(capacity::AbstractDataFrame, buses::AbstractDataFrame; fleet=nothing, new_bus=nothing, costs=nothing,
+                 unit_sizes=nothing, seed::Integer=0)
     fleet = something(fleet, read_nuclear_fleet())
+    sizes = unit_sizes === nothing ? nothing : read_nuclear_unit_sizes(unit_sizes)
     new_bus = something(new_bus, Dict{String, Int}())
     is_existing = fullmatch.(EXISTING_NUCLEAR, capacity.technology)
     existing = group_sum_dict(capacity.genx_zone[is_existing], capacity.EndCap[is_existing])
@@ -234,6 +286,8 @@ function nuclear(capacity::AbstractDataFrame, buses::AbstractDataFrame; fleet=no
     zone = bus_zone(buses)
     new_units = DataFrame([c => (c == "Name" || c == "zone" ? String[] : c == "bus_id" ? Int[] : Float64[])
                            for c in NUCLEAR_COLUMNS])
+    drawn = DataFrame(pool=String[], Name=String[], bus_id=Int[], Pmax=Float64[], plant=String[], unit=String[],
+                      unit_mw=Float64[])
     for (pool, mw) in zip(new_pools, new_mw)
         mw > MIN_MW || continue
         here = units[units.pool .== pool, :]
@@ -246,13 +300,25 @@ function nuclear(capacity::AbstractDataFrame, buses::AbstractDataFrame; fleet=no
             b.bus_id[argmax(b.load)]
         end
         (haskey(zone, bus) && pool_of(zone[bus]) == pool) || throw(ArgumentError("bus $bus is not in pool $pool"))
-        push!(new_units, (Name="NewNuclear_$bus", bus_id=bus, PG=mw, QG=0.0, Qmax=9999.0, Qmin=-9999.0, Vn=1.0,
-                          Base_power=100.0, Status=1.0, Pmax=mw, Pmin=NEW_NUCLEAR_PMIN * mw, Pc1=0.0, Pc2=0.0,
-                          Qc1min=0.0, Qc1max=0.0, Qc2min=0.0, Qc2max=0.0, maxRampAgc=0.01 * mw, maxRamp10=0.05 * mw,
-                          maxRamp30=0.3 * mw, Ramp_Q=0.0, APF=0.0, zone=zone[bus]))
+        if sizes === nothing
+            unit_names, unit_mw = ["NewNuclear_$bus"], [Float64(mw)]
+        else
+            picks = draw_units(mw, sizes.mw, NPRandom.default_rng(pool_seed(seed, pool)))
+            unit_names = ["NewNuclear_$(bus)_$k" for k in eachindex(picks)]
+            unit_mw = sizes.mw[picks] .* (mw / sum(sizes.mw[picks]))
+            append!(drawn, DataFrame(pool=pool, Name=unit_names, bus_id=bus, Pmax=unit_mw,
+                                     plant=string.(sizes.plant[picks]), unit=string.(sizes.unit[picks]),
+                                     unit_mw=Float64.(sizes.mw[picks])))
+        end
+        for (name, u) in zip(unit_names, unit_mw)
+            push!(new_units, (Name=name, bus_id=bus, PG=u, QG=0.0, Qmax=9999.0, Qmin=-9999.0, Vn=1.0,
+                              Base_power=100.0, Status=1.0, Pmax=u, Pmin=NEW_NUCLEAR_PMIN * u, Pc1=0.0, Pc2=0.0,
+                              Qc1min=0.0, Qc1max=0.0, Qc2min=0.0, Qc2max=0.0, maxRampAgc=0.01 * u, maxRamp10=0.05 * u,
+                              maxRamp30=0.3 * u, Ramp_Q=0.0, APF=0.0, zone=zone[bus]))
+        end
     end
     out = vcat(units[:, NUCLEAR_COLUMNS], new_units)
-    costs === nothing && return out, report
+    costs === nothing && return out, report, drawn
     function pool_cost(rows, pool)
         r = findall(rows .& (capacity.genx_zone .== pool))
         isempty(r) && throw(ArgumentError("GenX has no nuclear resource in $pool to price its unit by"))
@@ -263,7 +329,7 @@ function nuclear(capacity::AbstractDataFrame, buses::AbstractDataFrame; fleet=no
     end
     out.COST_1 = vcat([pool_cost(is_existing, p) for p in units.pool],
                       [pool_cost(is_new, pool_of(z)) for z in new_units.zone])
-    return out, report
+    return out, report, drawn
 end
 
 """
