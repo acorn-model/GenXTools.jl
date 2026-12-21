@@ -65,6 +65,24 @@ Ontario's take 0.6 for engineering (the CANDU poison-out limit), and for practic
 stations' 0.97 weighted by capacity, about 0.79 in the inputs_p3 base study. `src/data/nuclear_output_floors.csv` holds
 the values, and `src/data/README.md` gives their sources.
 
+### New nuclear units
+
+By default, `build` writes each pool's new nuclear (a pool is named by its GenX zone and covers that zone's NYISO load
+zones) as one unit, `NewNuclear_<bus>`, whose Pmax is the pool's whole new nuclear. In the GenX cases this package has
+been used with, a new nuclear unit is 2,000 MW (`Cap_Size` in `resources/Thermal.csv`), and a pool's new nuclear can be
+several times that. With `--nuclear-units sampled`, `build` instead writes one or more units, `NewNuclear_<bus>_<k>`,
+whose sizes are drawn at random from existing reactors and then scaled by one factor so that they add up to the pool's
+new nuclear. The reactors are those of `--nuclear-unit-sizes` (columns `plant`, `unit` and `mw`), by default the 96
+operating US reactors in EIA-860 for 2019, from 519 to 1,401 MW of summer capacity
+(`src/data/eia860_nuclear_units_2019.csv`). The first draw is always kept; after it, a draw is kept if it brings the
+pool's total at least as close to its new nuclear, and drawing stops at the first draw that would not, or once the total
+reaches the pool's new nuclear. A pool with less new nuclear than one and a half times the table's smallest reactor
+(778.5 MW by default) always gets one unit. With a given `--nuclear-unit-sizes`, each pool's draws depend only on
+`--seed`, the pool and its new nuclear, so two portfolios with the same new nuclear in a pool get the same unit sizes
+there. `config/gen/nuclear_drawn_units.csv` lists each unit, its pool, bus and Pmax, and the reactor its size was drawn
+from. Each unit's Pmin and ramp limits are the same fractions of its own Pmax as the single unit's are of the pool's, so
+a dispatch without unit commitment treats the units as it treats one; their sizes matter where units fail one at a time.
+
 ### Offshore wind
 
 Offshore wind goes to the lease sites in `src/data/offshore_sites.csv`: the offshore wind projects whose points of
