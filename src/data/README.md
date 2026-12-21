@@ -37,7 +37,10 @@ Reference data for the package's functions (files in `src/`).
 - `interface_limits_2030.csv`: `Data/clcpa2040/config/interfaceflow_limits_2030.csv` from nygrid2sienna (same
   source and license as `existing_thermal_fleet.csv`), interfaces 1 to 12, in ACORN's columns (`index`, `rating_lb`,
   `rating_ub`, `zones`), with ACORN's interfaces 13 (its K-J branch, ±175 MW) and 14 (between PJM_East and PJM_Rest,
-  at GenX's existing 9,980 MW) added. `transmission.jl` adds GenX's builds to these limits.
+  at GenX's existing 9,980 MW) added. nygrid2sienna leaves flow from B to A and from C to B unlimited; the table gives
+  them NYISO's limits for 2030 to 2036, as ACORN's `test_run` does: 2,050 MW from B to A and 2,900 MW from C to B
+  (NYISO, 2026 Reliability Needs Assessment, Appendices, Fig. 15; 2,900 MW is the winter limit, 2,550 MW the summer
+  one). `transmission.jl` adds GenX's builds to these limits.
 - `existing_nuclear.csv`: the four existing NY nuclear units (Ginna, FitzPatrick, Nine Mile Point 1 and 2) as
   ACORN's `runs/test_run/config/gen/nuclear_config.csv` has them (commit f1d2d07 of acorn-model/ACORN.jl),
   with each unit's PTID added from `goldbook_2026_in_service.csv`. `siting.jl` retires them oldest first, by their
