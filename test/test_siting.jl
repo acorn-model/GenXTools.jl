@@ -144,6 +144,62 @@ lookup(df, key, value, k) = only(df[df[!, key] .== k, value])
         @test throws(() -> G.nuclear_floors("X", 100.0; path), ArgumentError, "more than one of X's rows has no mw")
     end
 
+    @testset "new nuclear as units drawn from existing reactors" begin
+        # With one reactor size, every draw is 1,000 MW: for 2,400 MW, the second draw brings the total closer (2,000)
+        # and the third would not (3,000), so two units of 1,200 MW; for 2,600 MW, three units of 866.7 MW; for 300 MW,
+        # the first draw, scaled to 300 MW
+        one = DataFrame(plant=["A"], unit=["1"], mw=[1000.0])
+        rng = G.NPRandom.default_rng(0)
+        @test length(G.draw_units(2400, one.mw, rng)) == 2
+        @test length(G.draw_units(2600, one.mw, rng)) == 3
+        @test length(G.draw_units(300, one.mw, rng)) == 1
+        cap = capacity_table(("NY_Z_C&E_nuclear_nuclear_moderate_0", "nuclear", 2400.0),
+                             ("NY_Z_K_nuclear_nuclear_moderate_0", "nuclear", 300.0))
+        units, _, drawn = G.nuclear(cap, make_buses(); fleet=nuclear_fleet(), unit_sizes=one)
+        new = units[startswith.(units.Name, "NewNuclear"), :]
+        @test new.Name == ["NewNuclear_1_1", "NewNuclear_1_2", "NewNuclear_4_1"]
+        @test new.Pmax ≈ [1200, 1200, 300] && new.Pmin ≈ G.NEW_NUCLEAR_PMIN .* new.Pmax
+        @test drawn.Name == new.Name && drawn.pool == ["C&E", "C&E", "K"] && drawn.Pmax ≈ new.Pmax
+        @test drawn.plant == fill("A", 3) && drawn.unit_mw == fill(1000.0, 3)
+        # A DataFrame's generator IDs may be numbers
+        _, _, drawn = G.nuclear(cap, make_buses(); fleet=nuclear_fleet(),
+                                unit_sizes=DataFrame(plant=["A"], unit=[1], mw=[1000.0]))
+        @test drawn.unit == fill("1", 3)
+
+        # The package's reactors: each pool's units add up to its new nuclear, all scaled alike from their reactors, and
+        # a pool's units depend only on the seed, the pool and its new nuclear
+        sizes = G.read_nuclear_unit_sizes(G.default_nuclear_unit_sizes())
+        @test nrow(sizes) == 96 && minimum(sizes.mw) == 519 && maximum(sizes.mw) == 1401
+        cap = capacity_table(("NY_Z_C&E_nuclear_nuclear_moderate_0", "nuclear", 3298.0),
+                             ("NY_Z_K_nuclear_nuclear_moderate_0", "nuclear", 50.0))
+        units, report, drawn = G.nuclear(cap, make_buses(); fleet=nuclear_fleet(), unit_sizes=sizes, seed=7)
+        for (pool, mw) in ("C&E" => 3298.0, "K" => 50.0)
+            d = drawn[drawn.pool .== pool, :]
+            @test sum(d.Pmax) ≈ mw
+            @test all(≈(mw / sum(d.unit_mw)), d.Pmax ./ d.unit_mw)
+        end
+        # The draws stop within half a reactor of the pool's new nuclear; K's 50 MW is below half of any reactor, so
+        # its first draw is its only unit
+        @test abs(sum(drawn.unit_mw[drawn.pool .== "C&E"]) - 3298) <= maximum(sizes.mw) / 2
+        @test count(==("K"), drawn.pool) == 1
+        @test Set(drawn.Name) == Set(units.Name[startswith.(units.Name, "NewNuclear")])
+        alone, _, drawn_alone = G.nuclear(cap[1:1, :], make_buses(); fleet=nuclear_fleet(), unit_sizes=sizes, seed=7)
+        @test drawn_alone == drawn[drawn.pool .== "C&E", :]
+        _, _, again = G.nuclear(cap, make_buses(); fleet=nuclear_fleet(), unit_sizes=sizes, seed=7)
+        @test again == drawn
+        _, _, other = G.nuclear(cap, make_buses(); fleet=nuclear_fleet(), unit_sizes=sizes, seed=8)
+        @test other.plant != drawn.plant
+        # Without unit sizes, one unit per pool and no draws
+        units, _, drawn = G.nuclear(cap, make_buses(); fleet=nuclear_fleet())
+        @test units.Name[startswith.(units.Name, "NewNuclear")] == ["NewNuclear_1", "NewNuclear_4"] && nrow(drawn) == 0
+
+        @test throws(() -> G.read_nuclear_unit_sizes(select(one, Not(:mw))), ArgumentError, "has no column mw")
+        @test throws(() -> G.read_nuclear_unit_sizes(DataFrame(plant=["A"], unit=["1"], mw=[0.0])), ArgumentError,
+                     "not positive")
+        @test throws(() -> G.build_run("genx", scratch(), scratch(); nuclear_units="units"), ArgumentError,
+                     "nuclear_units is \"pool\" or \"sampled\"")
+    end
+
     @testset "build needs the GenX case for the nuclear costs" begin
         table = joinpath(scratch(), "mga.csv")
         CSV.write(table, DataFrame(Resource=["NY_Z_B_nuclear_1"], Zone=3, EndCap=500.0, var"case id"="MGA_1", Iter=1,
