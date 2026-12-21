@@ -42,6 +42,15 @@ Reference data for the package's functions (files in `src/`).
   ACORN's `runs/test_run/config/gen/nuclear_config.csv` has them (commit f1d2d07 of acorn-model/ACORN.jl),
   with each unit's PTID added from `goldbook_2026_in_service.csv`. `siting.jl` retires them oldest first, by their
   in-service dates in that file.
+- `eia860_nuclear_units_2019.csv`: the 96 nuclear generators, one per reactor, that EIA's Form EIA-860 for 2019 lists as
+  operating (`3_1_Generator_Y2019.xlsx`, sheet Operable, Technology "Nuclear", Status "OP";
+  https://www.eia.gov/electricity/data/eia860/), with each reactor's plant, state, generator ID (`unit`), summer
+  capacity (`mw`), winter capacity (`winter_mw`) and first year of operation (`operating_year`). EIA's data are in the
+  public domain (https://www.eia.gov/about/copyrights_reuse.php). `siting.jl` draws the sizes of new nuclear units from
+  `mw` with `build --nuclear-units sampled`. The table is the fleet at the end of 2019. As of December 2026, Indian
+  Point 2 and 3 and Duane Arnold have shut down, Palisades has shut down and is being prepared to restart, and Vogtle 3
+  and 4 have entered service. A table from a later EIA-860, with at least the columns `plant`, `unit` and `mw`, can be
+  given with `--nuclear-unit-sizes`.
 - `offshore_sites.csv`: one row for each offshore wind project whose point of interconnection (POI) is in zone J or K
   and that has a contract or is operating, for `siting.jl`. GenX's offshore wind capacity sets each pool's total (a pool
   is named by its GenX zone and covers that zone's NYISO load zones), and the table says where it goes: `build` splits

@@ -1,0 +1,97 @@
+plant,state,unit,mw,winter_mw,operating_year
+Arkansas Nuclear One,AR,1,833.3,852.0,1974
+Arkansas Nuclear One,AR,2,984.5,1002.0,1980
+Beaver Valley,PA,1,907.0,939.0,1976
+Beaver Valley,PA,2,901.0,933.0,1987
+Braidwood Generation Station,IL,1,1183.0,1208.0,1988
+Braidwood Generation Station,IL,2,1154.0,1176.0,1988
+Browns Ferry,AL,1,1255.8,1286.7,1974
+Browns Ferry,AL,2,1258.7,1290.2,1975
+Browns Ferry,AL,3,1259.9,1289.2,1977
+Brunswick Nuclear,NC,1,938.0,975.0,1977
+Brunswick Nuclear,NC,2,932.0,953.0,1975
+Byron Generating Station,IL,1,1164.0,1188.0,1985
+Byron Generating Station,IL,2,1136.0,1158.0,1987
+Callaway,MO,1,1190.0,1236.0,1984
+Calvert Cliffs Nuclear Power Plant,MD,1,866.0,890.0,1975
+Calvert Cliffs Nuclear Power Plant,MD,2,841.8,878.0,1977
+Catawba,SC,1,1160.1,1198.7,1985
+Catawba,SC,2,1150.1,1179.8,1986
+Clinton Power Station,IL,1,1065.0,1078.0,1987
+Columbia Generating Station,WA,2,1163.0,1163.0,1984
+Comanche Peak,TX,1,1205.0,1235.0,1990
+Comanche Peak,TX,2,1195.0,1225.0,1993
+Cooper Nuclear Station,NE,1,770.0,770.0,1974
+Davis Besse,OH,1,894.0,908.0,1977
+Diablo Canyon,CA,1,1122.0,1122.0,1985
+Diablo Canyon,CA,2,1118.0,1118.0,1986
+Donald C Cook,MI,1,1009.0,1084.0,1975
+Donald C Cook,MI,2,1168.0,1194.0,1978
+Dresden Generating Station,IL,2,902.0,902.0,1970
+Dresden Generating Station,IL,3,895.0,903.0,1971
+Duane Arnold Energy Center,IA,1,601.4,622.1,1975
+Edwin I Hatch,GA,1,876.0,876.0,1975
+Edwin I Hatch,GA,2,883.0,883.0,1979
+Fermi,MI,2,1141.0,1161.0,1988
+Grand Gulf,MS,1,1401.0,1428.0,1985
+H B Robinson,SC,2,741.0,797.0,1971
+Harris,NC,1,964.0,1009.0,1987
+Indian Point 2,NY,2,1016.1,1025.9,1973
+Indian Point 3,NY,3,1037.9,1039.9,1976
+James A Fitzpatrick,NY,1,848.1,853.9,1976
+Joseph M Farley,AL,1,874.0,874.0,1977
+Joseph M Farley,AL,2,877.0,877.0,1981
+LaSalle Generating Station,IL,1,1130.5,1152.0,1984
+LaSalle Generating Station,IL,2,1133.9,1161.0,1984
+Limerick,PA,1,1119.7,1191.0,1986
+Limerick,PA,2,1122.1,1195.0,1990
+McGuire,NC,1,1158.0,1199.0,1981
+McGuire,NC,2,1157.6,1187.2,1984
+Millstone,CT,2,853.0,863.3,1975
+Millstone,CT,3,1220.1,1233.4,1986
+Monticello Nuclear Facility,MN,1,617.0,646.0,1971
+Nine Mile Point Nuclear Station,NY,1,621.4,630.0,1969
+Nine Mile Point Nuclear Station,NY,2,1292.2,1301.6,1987
+North Anna,VA,1,948.0,982.0,1978
+North Anna,VA,2,944.0,976.0,1980
+Oconee,SC,1,847.0,865.0,1973
+Oconee,SC,2,848.0,872.0,1974
+Oconee,SC,3,859.0,881.0,1974
+PSEG Hope Creek Generating Station,NJ,1,1172.0,1172.0,1986
+PSEG Salem Generating Station,NJ,1,1153.0,1153.0,1977
+PSEG Salem Generating Station,NJ,2,1142.1,1142.1,1981
+Palisades,MI,1,771.6,816.8,1972
+Palo Verde,AZ,1,1311.0,1333.0,1986
+Palo Verde,AZ,2,1314.0,1336.0,1986
+Palo Verde,AZ,3,1312.0,1334.0,1988
+Peach Bottom,PA,2,1264.7,1296.0,1974
+Peach Bottom,PA,3,1284.7,1362.0,1974
+Perry,OH,1,1240.0,1268.0,1987
+Point Beach Nuclear Plant,WI,1,598.1,598.1,1970
+Point Beach Nuclear Plant,WI,2,603.0,600.7,1972
+Prairie Island,MN,1,521.0,546.0,1974
+Prairie Island,MN,2,519.0,546.0,1974
+Quad Cities Generating Station,IL,1,908.0,908.0,1972
+Quad Cities Generating Station,IL,2,911.0,911.0,1972
+R E Ginna Nuclear Power Plant,NY,1,580.6,581.0,1970
+River Bend,LA,1,967.5,967.0,1986
+Seabrook,NH,1,1250.4,1251.4,1990
+Sequoyah,TN,1,1152.0,1177.4,1981
+Sequoyah,TN,2,1125.7,1155.1,1982
+South Texas Project,TX,1,1280.0,1280.0,1988
+South Texas Project,TX,2,1280.0,1280.0,1989
+St Lucie,FL,1,981.0,1003.0,1976
+St Lucie,FL,2,987.0,987.0,1983
+Surry,VA,1,838.0,875.0,1972
+Surry,VA,2,838.0,875.0,1973
+TalenEnergy Susquehanna,PA,1,1247.0,1247.0,1983
+TalenEnergy Susquehanna,PA,2,1247.0,1247.0,1985
+Turkey Point,FL,3,837.0,859.0,1972
+Turkey Point,FL,4,821.0,848.0,1973
+V C Summer,SC,1,971.0,992.0,1984
+Vogtle,GA,1,1150.0,1150.0,1987
+Vogtle,GA,2,1152.0,1152.0,1989
+Waterford 3,LA,3,1165.4,1177.0,1985
+Watts Bar Nuclear Plant,TN,1,1123.0,1179.0,1996
+Watts Bar Nuclear Plant,TN,2,1122.0,1164.0,2016
+Wolf Creek Generating Station,KS,1,1225.0,1255.0,1985
