@@ -32,10 +32,11 @@ bus of each site's point of interconnection and with the lease area's centroid f
 
 `transmission` is GenX's network_expansion.csv, its case directory, or an MGA study's combined_network_expansion
 table (read with the same `case_id`, `iteration` and `mga`). When it is given, `add_transmission` adds the solution's
-transmission builds to the interface limits `interface_limits` (by default nygrid2sienna's 2030 limits) and the
-reference run's interconnect limits, and writes them to <out>/config/grid/; with `interfaces="genx"`, GenX's own
-limits replace those of the interfaces it has lines for (`add_transmission`). `network` is GenX's Network.csv or its
-case directory, needed when `transmission` is a file rather than a case directory.
+transmission builds to the interface limits `interface_limits` (by default `"rna2026"`, NYISO's limits for 2030 to 2034)
+and the reference run's interconnect limits, and writes them to <out>/config/grid/. With `interfaces="table"`, New
+York's interfaces keep `interface_limits`, and with `interfaces="genx"`, GenX's own limits replace those of the
+interfaces it has lines for (`add_transmission`). `network` is GenX's Network.csv or its case directory, needed when
+`transmission` is a file rather than a case directory.
 
 Writes to <out>/config/gen/:
 - thermal_config.csv (with `build_gas`'s _matching.csv and _retired.csv), nuclear_config.csv, hydrogen_config.csv,

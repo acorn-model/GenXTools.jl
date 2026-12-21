@@ -25,22 +25,37 @@ Reference data for the package's functions (files in `src/`).
   NYSERDA's expansion plan, for imports only; NYISO's Technical Bulletin 223 (recertified 2026-09-08) gives HTP 660 MW
   and says it carries imports only. Linden VFT has 315 MW and Ramapo (bus 75) 1,000 MW, each in both directions. HTP and
   Linden VFT share ACORN's Source at bus 81, which imports up to 1,230 MW and exports up to 315 MW.
-- `genx_line_map.csv`: for each line of GenX's `Network.csv` in the inputs_p3 base study, the ACORN interface (by
-  the `zones` label of nygrid2sienna's table) or interconnect Source that its new capacity widens, or `none` for a line
-  ACORN doesn't model; for `transmission.jl`. The PJM shares are `genx_tie_map.csv`'s. Two rows set a limit to GenX's
-  existing plus new capacity (`how` = `total`): CHPE's interconnect and ACORN's interface between PJM_East and
-  PJM_Rest. Check it before using another GenX network.
+- `genx_line_map.csv`: for each line of GenX's `Network.csv` in the inputs_p3 base study, the ACORN interfaces (by the
+  `zones` labels of the interface tables) or interconnect Source that its new capacity widens, or `none` for a line
+  ACORN doesn't model; for `transmission.jl`. A line has a row for each interface it crosses: the lines from C&E and F
+  to G-I also cross UPNY-SENY (`E-G+F-G+ISONE-G`), and those from G-I and J to K cross ConEd-LIPA (`I-K+J-K`). GenX's
+  line from ISO-NE to G-I would cross UPNY-SENY too, but it widens only ACORN's ISO-NE interconnect, which in ACORN
+  connects at F as well as G; none of the least-cost or MGA solutions of the four inputs_p3 policies (244 in all) builds
+  it. The PJM shares are `genx_tie_map.csv`'s. Two rows set a limit to GenX's existing plus new capacity (`how` =
+  `total`): CHPE's interconnect and ACORN's interface between PJM_East and PJM_Rest. Check it before using another GenX
+  network.
 - `genx_interface_map.csv`: for `transmission.jl` with `interfaces="genx"`, maps each of GenX's lines between New
   York's zones, and its line from PJM_East to PJM_Rest, to the ACORN interface (by its `zones` label) whose limits are
   set to the line's existing plus new capacity. GenX's lines from C&E to F and to G-I both map to `E-F+E-G`, which gets
   the sum of the two. Check it before using another GenX network.
-- `interface_limits_2030.csv`: `Data/clcpa2040/config/interfaceflow_limits_2030.csv` from nygrid2sienna (same
-  source and license as `existing_thermal_fleet.csv`), interfaces 1 to 12, in ACORN's columns (`index`, `rating_lb`,
-  `rating_ub`, `zones`), with ACORN's interfaces 13 (its K-J branch, ±175 MW) and 14 (between PJM_East and PJM_Rest,
-  at GenX's existing 9,980 MW) added. nygrid2sienna leaves flow from B to A and from C to B unlimited; the table gives
-  them NYISO's limits for 2030 to 2036, as ACORN's `test_run` does: 2,050 MW from B to A and 2,900 MW from C to B
-  (NYISO, 2026 Reliability Needs Assessment, Appendices, Fig. 15; 2,900 MW is the winter limit, 2,550 MW the summer
-  one). `transmission.jl` adds GenX's builds to these limits.
+- `interface_limits_rna2026.csv` (`"rna2026"`, the default of `transmission.jl`): NYISO's limits for 2030 to 2034 from
+  its 2026 Reliability Needs Assessment
+  (https://www.nyiso.com/documents/20142/59749217/2026-RNA-Appendices-Final.pdf/ba8f75b7-0fea-53ee-6308-27db5a1edad0):
+  the table of transfer limits in the Appendices' Fig. 13 (page 38), and for the interfaces it leaves out, the topology
+  for 2030 to 2036 in Fig. 15 (page 40). Where NYISO gives a summer and a winter limit, the table has the winter one.
+  The limits are those of ACORN's `test_run` except interface 14 (between PJM_East and PJM_Rest), here at GenX's
+  existing 9,980 MW; ACORN.jl's `docs/inputs.md` lists them by interface. They assume Propel NY, the Long Island public
+  policy transmission project, in service. The columns are ACORN's (`index`, `rating_lb`, `rating_ub`, `zones`), and
+  -9999 is unlimited.
+- `interface_limits_rna2020.csv` (`"rna2020"`): NYISO's limits for 2024 to 2030 from its 2020 Reliability Needs
+  Assessment, the topology in Fig. 46 (page 63)
+  (https://www.nyiso.com/documents/20142/2248793/2020-RNAReport-Nov2020.pdf/64053a7b-194e-17b0-20fb-f2489dec330d),
+  on the same interfaces, with interface 14 at 9,980 MW. That assessment gives summer limits only. ConEd-LIPA's 220 MW
+  toward New York City holds with both Barrett steam units available (Appendices, Fig. 24, page 55). The limits include
+  the AC Transmission projects from 2024. nygrid2sienna's 2030 table
+  (`Data/clcpa2040/config/interfaceflow_limits_2030.csv`) has the same forward limits on its 12 interfaces but differs
+  in four reverse ones: C to B (1,600 MW here, unlimited in nygrid2sienna's), E to D (1,600 and 1,100 MW), G to F
+  (unlimited and 5,400 MW) and I to H (unlimited and 8,450 MW).
 - `existing_nuclear.csv`: the four existing NY nuclear units (Ginna, FitzPatrick, Nine Mile Point 1 and 2) as
   ACORN's `runs/test_run/config/gen/nuclear_config.csv` has them (commit f1d2d07 of acorn-model/ACORN.jl),
   with each unit's PTID added from `goldbook_2026_in_service.csv`. `siting.jl` retires them oldest first, by their
