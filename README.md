@@ -31,9 +31,10 @@ GenXTools reads a GenX solution and an ACORN run, neither of which is in this re
 - An ACORN run: a run directory of [ACORN.jl](https://github.com/acorn-model/ACORN.jl), such as
   `runs/test_run`, and ACORN's weekly fuel prices.
 
-`src/data/` holds the reference tables: New York's existing thermal fleet and 2030 interface limits from
-[nygrid2sienna](https://github.com/NatLabRockies/nygrid2sienna), unit in-service dates from NYISO's 2026 Gold Book,
-nuclear output floors, offshore wind lease sites, and the maps from GenX's lines to ACORN's ties and interfaces.
+`src/data/` holds the reference tables: New York's existing thermal fleet from
+[nygrid2sienna](https://github.com/NatLabRockies/nygrid2sienna), New York's interface limits from NYISO's 2026 and 2020
+Reliability Needs Assessments, unit in-service dates from NYISO's 2026 Gold Book, nuclear output floors, offshore wind
+lease sites, and the maps from GenX's lines to ACORN's ties and interfaces.
 [src/data/README.md](src/data/README.md) gives each table's sources and license.
 
 ## Installation

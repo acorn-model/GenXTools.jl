@@ -147,14 +147,15 @@ function cli_settings(; testing::Bool=false)
                    "case directory"
         "--interface-limits"
             default = default_interface_limits()
-            help = "with --transmission, the interface table the builds are added to (default: nygrid2sienna's 2030 " *
-                   "limits, in the package's data); it must list the reference run's interfaces"
+            help = "with --transmission, the interface table to start from: rna2026 (default; NYISO's limits for " *
+                   "2030 to 2034 from its 2026 Reliability Needs Assessment), rna2020 (for 2024 to 2030 from its " *
+                   "2020 assessment), or a CSV file; it must list the reference run's interfaces"
         "--interfaces"
             default = "add"
             range_tester = in(INTERFACE_MODES)
-            help = "with --transmission, add: widen --interface-limits by GenX's builds; genx: set each interface " *
-                   "GenX has lines for to GenX's existing plus new capacity, and keep the others' limits from " *
-                   "--interface-limits"
+            help = "with --transmission, add: widen --interface-limits by GenX's builds; table: keep New York's " *
+                   "interfaces at --interface-limits; genx: set each interface GenX has lines for to GenX's existing " *
+                   "plus new capacity, and keep the others' limits from --interface-limits"
         "--offshore-sites"
             default = default_offshore_sites()
             help = "offshore wind lease sites: each pool's offshore wind is split over its sites in proportion to " *

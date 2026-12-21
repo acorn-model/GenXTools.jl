@@ -96,28 +96,36 @@ GenX has offshore wind in a pool with no lease site in the table.
 
 ### Transmission
 
-Without `--transmission`, a run keeps the reference run's interface and interconnect limits (in `test_run`,
-nygrid2sienna's 2040 interface limits). With it, `build` adds the solution's transmission builds to nygrid2sienna's
-2030 interface limits (`src/data/interface_limits_2030.csv`, or another table on the same interfaces with
-`--interface-limits`) and the reference run's interconnect limits. `build` starts from the 2030 limits because the
-2040 table's E to G limit is 1,000 MW above the 2030 table's, which may represent the line GenX can build from C&E to
-G-I (up to 1,000 MW in inputs_p3's `Network.csv`); adding that build to the 2040 limits would count it twice. Each
-line's new capacity widens the interfaces it crosses, or its interconnect, in both directions (the rules are in
-`add_transmission`'s docstring, the line map in `src/data/genx_line_map.csv`). GenX's line from PJM_East to PJM_Rest
-instead sets ACORN's interface between them (`IF_14`, `PJM_East-PJM_Rest`) to its existing plus new capacity, 10,778
-MW in the least-cost solution. For the least-cost solution, pass `--transmission <GenX case dir>`; for an MGA
+Without `--transmission`, a run keeps the reference run's interface and interconnect limits (in `test_run`, NYISO's
+limits for 2030 to 2034 from its 2026 Reliability Needs Assessment). With it, `build` starts from the interface table
+named by `--interface-limits`: `rna2026` (the default, `test_run`'s limits with `PJM_East-PJM_Rest` at GenX's existing
+9,980 MW), `rna2020` (NYISO's limits for 2024 to 2030 from its 2020 assessment), or a CSV file on the same interfaces.
+`src/data/README.md` gives the tables' sources. `--interfaces` says what the solution's builds do to New York's
+interfaces:
+
+- `add` (default): each line's new capacity widens the interfaces it crosses in both directions (the rules are in
+  `add_transmission`'s docstring, the line map in `src/data/genx_line_map.csv`).
+- `table`: New York's interfaces keep the table's limits. NYISO's limits include the transmission it expects in
+  service in the years each table covers, and GenX's builds on the same paths may duplicate it.
+- `genx`: GenX's own limits, as below.
+
+In each mode the builds on lines to neighbors widen the interconnects, and GenX's line from PJM_East to PJM_Rest sets
+ACORN's interface between them (`IF_14`, `PJM_East-PJM_Rest`) to its existing plus new capacity, 10,778 MW in the
+least-cost solution. For the least-cost solution, pass `--transmission <GenX case dir>`; for an MGA
 solution, pass `--transmission <study>/MGA_Combined_Results/combined_network_expansion_multIter_p3.csv --network
 <GenX case dir>` with the same `--mga` and `--iter` as `--genx`. The run's `config/grid/transmission_expansion.csv`
-lists the limits changed.
+lists the limits changed. `build` also copies the reference run's `interfaceflow_mapping.csv`, which defines the
+interfaces, so a run rebuilt after the reference run's interfaces change gets the mapping that matches its limits.
 
 With `--interfaces genx`, `build` uses GenX's own limits for the interfaces that GenX has lines for
 (`src/data/genx_interface_map.csv`). Each is set to GenX's existing plus new capacity, the same in both directions, so
 some limits end up below those of the reference table. GenX's lines from C&E to F (0 MW in inputs_p3) and to G-I
-together set ACORN's interface `E-F+E-G`. `E-F` and `E-G` on their own, and the interfaces inside one GenX zone (`C-E`,
-`G-H` and `H-I`), keep their limits from `--interface-limits`; pass the reference run's own table there to keep its
-limits. In the least-cost Current Policy solution this gives `A-B` 1,800, `B-C` 1,050, `D-E` 1,526, `F-G` 3,475,
-`I-J` 5,400, `I-K` 460, `K-J` 800, `E-F+E-G` 2,600 and `PJM_East-PJM_Rest` 10,778 MW. The interconnects' limits widen
-by the builds, as with `--interfaces add`.
+together set ACORN's interface `E-F+E-G`. The interfaces not in `src/data/genx_interface_map.csv` keep their limits from
+`--interface-limits`: `E-F` and `E-G` on their own, the interfaces inside one GenX zone (`C-E`, `G-H` and `H-I`), and
+the groups UPNY-SENY and ConEd-LIPA; pass the reference run's own table there to keep its limits. In the least-cost
+Current Policy solution this gives `A-B` 1,800, `B-C` 1,050, `D-E` 1,526, `F-G` 3,475, `I-J` 5,400, `I-K` 460, `K-J`
+800, `E-F+E-G` 2,600 and `PJM_East-PJM_Rest` 10,778 MW. The interconnects' limits widen by the builds, as in the other
+modes.
 
 ## ties
 

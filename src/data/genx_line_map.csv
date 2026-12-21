@@ -9,15 +9,19 @@ NY_Z_A_to_PJM_Rest,interconnect,Source_PJM_67,add,0.676923,
 NY_Z_B_to_NY_Z_C&E,interface,B-C,add,1,
 NY_Z_C&E_to_NY_Z_D,interface,D-E,add,1,
 NY_Z_C&E_to_NY_Z_F,interface,E-F,add,1,
-NY_Z_C&E_to_NY_Z_F,interface,E-F+E-G,add,1,Central East
+NY_Z_C&E_to_NY_Z_F,interface,E-F+E-G,add,1,Central East and Marcy group
 NY_Z_C&E_to_NY_Z_G-I,interface,E-G,add,1,
-NY_Z_C&E_to_NY_Z_G-I,interface,E-F+E-G,add,1,Central East
+NY_Z_C&E_to_NY_Z_G-I,interface,E-F+E-G,add,1,Central East and Marcy group
+NY_Z_C&E_to_NY_Z_G-I,interface,E-G+F-G+ISONE-G,add,1,UPNY-SENY
 NY_Z_C&E_to_PJM_Rest,interconnect,Source_PJM_66,add,0.323077,
 NY_Z_C&E_to_PJM_Rest,interconnect,Source_PJM_67,add,0.676923,
 NY_Z_F_to_NY_Z_G-I,interface,F-G,add,1,
+NY_Z_F_to_NY_Z_G-I,interface,E-G+F-G+ISONE-G,add,1,UPNY-SENY
 NY_Z_G-I_to_NY_Z_J,interface,I-J,add,1,
 NY_Z_G-I_to_NY_Z_K,interface,I-K,add,1,
+NY_Z_G-I_to_NY_Z_K,interface,I-K+J-K,add,1,ConEd-LIPA
 NY_Z_J_to_NY_Z_K,interface,K-J,add,1,
+NY_Z_J_to_NY_Z_K,interface,I-K+J-K,add,1,ConEd-LIPA
 NY_Z_K_to_PJM_East,interconnect,Source_PJM_HVDC_Neptune_79,add,1,Neptune
 PJM_East_to_PJM_Rest,interface,PJM_East-PJM_Rest,total,1,the branches between PJM_East's and PJM_Rest's buses in ACORN
 HQ_to_NENG_Rest,none,,,0,ACORN has no line from Hydro-Québec to ISO-NE
