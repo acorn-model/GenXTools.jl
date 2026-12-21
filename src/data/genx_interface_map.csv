@@ -1,0 +1,11 @@
+genx_line,target,note
+NY_Z_A_to_NY_Z_B,A-B,
+NY_Z_B_to_NY_Z_C&E,B-C,
+NY_Z_C&E_to_NY_Z_D,D-E,
+NY_Z_C&E_to_NY_Z_F,E-F+E-G,with C&E to G-I
+NY_Z_C&E_to_NY_Z_G-I,E-F+E-G,with C&E to F
+NY_Z_F_to_NY_Z_G-I,F-G,
+NY_Z_G-I_to_NY_Z_J,I-J,
+NY_Z_G-I_to_NY_Z_K,I-K,
+NY_Z_J_to_NY_Z_K,K-J,
+PJM_East_to_PJM_Rest,PJM_East-PJM_Rest,the branches between PJM_East's and PJM_Rest's buses in ACORN

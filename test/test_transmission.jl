@@ -106,10 +106,83 @@ interconnects(out) = G.read_table(joinpath(out, "config", "grid", "external_inte
     end
 end
 
+"""GenX's inputs_p3 Network.csv (every line) and the least-cost Current Policy solution's builds, in `dir`. Returns
+(network, expansion)."""
+function genx_network(dir)
+    lines = [(1, "NENG_Rest_to_NY_Z_D", 0), (2, "NENG_Rest_to_NY_Z_F", 800), (3, "NENG_Rest_to_NY_Z_G-I", 600),
+             (4, "NENG_Rest_to_NY_Z_K", 734), (5, "NY_Z_A_to_NY_Z_B", 1800), (6, "NY_Z_A_to_PJM_Rest", 550),
+             (7, "NY_Z_B_to_NY_Z_C&E", 1050), (8, "NY_Z_C&E_to_NY_Z_D", 1375), (9, "NY_Z_C&E_to_NY_Z_F", 0),
+             (10, "NY_Z_C&E_to_NY_Z_G-I", 1600), (11, "NY_Z_C&E_to_PJM_Rest", 500), (12, "NY_Z_F_to_NY_Z_G-I", 3475),
+             (13, "NY_Z_G-I_to_NY_Z_J", 5400), (14, "NY_Z_G-I_to_NY_Z_K", 460), (15, "NY_Z_J_to_NY_Z_K", 800),
+             (16, "NY_Z_K_to_PJM_East", 660), (17, "PJM_East_to_PJM_Rest", 9980), (18, "HQ_to_NENG_Rest", 1826),
+             (19, "HQ_to_NY_Z_D", 1000), (20, "HQ_to_NY_Z_J", 0), (21, "IESO_to_NY_Z_A", 1450),
+             (22, "IESO_to_NY_Z_D", 300), (23, "IESO_to_HQ", 1930)]
+    write(joinpath(dir, "Network_p3.csv"), "Network_zones,Network_Lines,transmission_path_name,Line_Max_Flow_MW\n" *
+          join(["z$l,$l,$p,$mw" for (l, p, mw) in lines], "\n") * "\n")
+    built = Dict(8 => 151.42399, 10 => 999.99999, 12 => 6.6e-7, 13 => 2.4e-5, 16 => 53, 17 => 798, 18 => 1200,
+                 20 => 1250)
+    write(joinpath(dir, "network_expansion_p3.csv"), "Line,New_Trans_Capacity,Cost_Trans_Capacity\n" *
+          join(["$l,$(get(built, l, 0.0)),0" for (l, _, _) in lines], "\n") * "\n")
+    return joinpath(dir, "Network_p3.csv"), joinpath(dir, "network_expansion_p3.csv")
+end
+
+@testset "transmission with interfaces = \"genx\"" begin
+    run, small_network, small_expansion = transmission_fixture()
+    network, expansion = genx_network(dirname(run))
+    reference = joinpath(run, "config", "grid", "interfaceflow_limits.csv")
+    out = joinpath(dirname(run), "genx")
+    quiet(f) = redirect_stdout(f, devnull)
+    report = quiet(() -> G.add_transmission(expansion, run, out; network, interfaces="genx",
+                                            interface_limits=reference))
+    lim = limits(out)
+    bounds(zones) = Tuple(lim[lim.zones .== zones, [:rating_lb, :rating_ub]][1, :])
+    @testset "GenX's existing plus new capacity, the same both ways" begin
+        @test bounds("A-B") == (-1800.0, 1800.0)
+        @test bounds("B-C") == (-1050.0, 1050.0)
+        @test bounds("D-E") == (-1526.4, 1526.4)            # 1,375 MW existing and 151.4 MW built
+        @test bounds("F-G") == (-3475.0, 3475.0)            # 6.6e-7 MW rounds to 0
+        @test bounds("I-J") == (-5400.0, 5400.0)
+        @test bounds("I-K") == (-460.0, 460.0)
+        @test bounds("K-J") == (-800.0, 800.0)
+        @test bounds("PJM_East-PJM_Rest") == (-10778.0, 10778.0)
+    end
+    @testset "C&E's lines to F and to G-I set E-F+E-G; the rest keep interface_limits" begin
+        @test bounds("E-F+E-G") == (-2600.0, 2600.0)         # F: 0 MW existing; G-I: 1,600 MW existing, 1,000 built
+        @test bounds("E-F") == (-9999.0, 3925.0)
+        @test bounds("E-G") == (-1600.0, 3300.0)
+        @test bounds("C-E") == (-9999.0, 5650.0)
+        @test bounds("G-H") == (-9999.0, 7375.0)
+        @test bounds("H-I") == (-8450.0, 8450.0)
+    end
+    @testset "interconnects widen as with \"add\"" begin
+        ext = interconnects(out)
+        neptune = ext[ext.name .== "PJM_HVDC_Neptune", :][1, :]
+        @test (neptune.if_min_mw, neptune.if_max_mw) == (-713.0, 713.0)
+    end
+    @testset "the report puts each interface's change on one of its lines" begin
+        r = report[report.target .== "E-F+E-G", :]
+        @test sort(r.line) == [9, 10]
+        @test sum(r.change_mw) == 2600.0 - 5650.0
+        @test only(report[report.target .== "B-C", :change_mw]) == 1050.0 - 1500.0
+        @test isempty(report[(report.table .== "interface") .& (report.target .== "E-G"), :])
+    end
+    @testset "errors" begin
+        @test throws(() -> G.add_transmission(expansion, run, out; network, interfaces="both"), ArgumentError,
+                     "interfaces must be one of")
+        @test throws(() -> G.add_transmission(small_expansion, run, joinpath(dirname(run), "g2");
+                                              network=small_network, mga="Min", interfaces="genx"),
+                     ArgumentError, "GenX line NY_Z_A_to_NY_Z_B, for A-B, is not in Network.csv")
+    end
+end
+
 @testset "command line: build takes --transmission and --network" begin
     a = G.parse_args(["build", "--genx", "g", "--run", "r", "--out", "o", "--transmission", "t", "--network", "n"],
                      G.cli_settings(; testing=true))["build"]
     @test (a["transmission"], a["network"]) == ("t", "n")
     @test a["interface-limits"] == G.default_interface_limits()
+    @test a["interfaces"] == "add"
     @test a["offshore-sites"] == G.default_offshore_sites()
+    g = G.parse_args(["build", "--genx", "g", "--run", "r", "--out", "o", "--interfaces", "genx"],
+                     G.cli_settings(; testing=true))["build"]
+    @test g["interfaces"] == "genx"
 end

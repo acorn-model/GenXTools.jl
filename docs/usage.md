@@ -92,6 +92,15 @@ solution, pass `--transmission <study>/MGA_Combined_Results/combined_network_exp
 <GenX case dir>` with the same `--mga` and `--iter` as `--genx`. The run's `config/grid/transmission_expansion.csv`
 lists the limits changed.
 
+With `--interfaces genx`, `build` uses GenX's own limits for the interfaces that GenX has lines for
+(`src/data/genx_interface_map.csv`). Each is set to GenX's existing plus new capacity, the same in both directions, so
+some limits end up below those of the reference table. GenX's lines from C&E to F (0 MW in inputs_p3) and to G-I
+together set ACORN's interface `E-F+E-G`. `E-F` and `E-G` on their own, and the interfaces inside one GenX zone (`C-E`,
+`G-H` and `H-I`), keep their limits from `--interface-limits`; pass the reference run's own table there to keep its
+limits. In the least-cost Current Policy solution this gives `A-B` 1,800, `B-C` 1,050, `D-E` 1,526, `F-G` 3,475,
+`I-J` 5,400, `I-K` 460, `K-J` 800, `E-F+E-G` 2,600 and `PJM_East-PJM_Rest` 10,778 MW. The interconnects' limits widen
+by the builds, as with `--interfaces add`.
+
 ## ties
 
 `ties` writes hourly import and export limits for ACORN's ties (its interconnect Sources) from a GenX solution's flows

@@ -30,6 +30,10 @@ Reference data for the package's functions (files in `src/`).
   ACORN doesn't model; for `transmission.jl`. The PJM shares are `genx_tie_map.csv`'s. Two rows set a limit to GenX's
   existing plus new capacity (`how` = `total`): CHPE's interconnect and ACORN's interface between PJM_East and
   PJM_Rest. Check it before using another GenX network.
+- `genx_interface_map.csv`: for `transmission.jl` with `interfaces="genx"`, maps each of GenX's lines between New
+  York's zones, and its line from PJM_East to PJM_Rest, to the ACORN interface (by its `zones` label) whose limits are
+  set to the line's existing plus new capacity. GenX's lines from C&E to F and to G-I both map to `E-F+E-G`, which gets
+  the sum of the two. Check it before using another GenX network.
 - `interface_limits_2030.csv`: `Data/clcpa2040/config/interfaceflow_limits_2030.csv` from nygrid2sienna (same
   source and license as `existing_thermal_fleet.csv`), interfaces 1 to 12, in ACORN's columns (`index`, `rating_lb`,
   `rating_ub`, `zones`), with ACORN's interfaces 13 (its K-J branch, ±175 MW) and 14 (between PJM_East and PJM_Rest,
