@@ -17,7 +17,7 @@ written_rows(pool, group, mw) = DataFrame(pool=collect(String, pool), group=fill
               gas_method="oldest_first", seed=0, fuel_prices=nothing, pre_retire=nothing, split_combined=false,
               hydrogen_heat_rate=HYDROGEN_HEAT_RATE, hydrogen_fuel_price=HYDROGEN_FUEL_PRICE, nuclear_bus=nothing,
               nuclear_units="pool", nuclear_unit_sizes=default_nuclear_unit_sizes(), within_zone="load",
-              transmission=nothing, network=nothing, interface_limits=default_interface_limits(),
+              transmission=nothing, network=nothing, interface_limits=default_interface_limits(), interfaces="add",
               offshore_sites=default_offshore_sites(), genx_case=nothing)
 
 Write an ACORN run's config/gen/ from one GenX solution: every generator and storage file.
@@ -33,7 +33,8 @@ bus of each site's point of interconnection and with the lease area's centroid f
 `transmission` is GenX's network_expansion.csv, its case directory, or an MGA study's combined_network_expansion
 table (read with the same `case_id`, `iteration` and `mga`). When it is given, `add_transmission` adds the solution's
 transmission builds to the interface limits `interface_limits` (by default nygrid2sienna's 2030 limits) and the
-reference run's interconnect limits, and writes them to <out>/config/grid/. `network` is GenX's Network.csv or its
+reference run's interconnect limits, and writes them to <out>/config/grid/; with `interfaces="genx"`, GenX's own
+limits replace those of the interfaces it has lines for (`add_transmission`). `network` is GenX's Network.csv or its
 case directory, needed when `transmission` is a file rather than a case directory.
 
 Writes to <out>/config/gen/:
@@ -71,7 +72,7 @@ function build_run(genx::AbstractString, run::AbstractString, out::AbstractStrin
                    nuclear_bus=nothing, nuclear_units::AbstractString="pool",
                    nuclear_unit_sizes=default_nuclear_unit_sizes(), within_zone::AbstractString="load",
                    transmission=nothing, network=nothing,
-                   interface_limits::AbstractString=default_interface_limits(),
+                   interface_limits::AbstractString=default_interface_limits(), interfaces::AbstractString="add",
                    offshore_sites=default_offshore_sites(), genx_case=nothing)
     nuclear_units in ("pool", "sampled") ||
         throw(ArgumentError("nuclear_units is \"pool\" or \"sampled\", not $(repr(nuclear_units))"))
@@ -86,7 +87,7 @@ function build_run(genx::AbstractString, run::AbstractString, out::AbstractStrin
     mkpath(gen)
     realpath(out) == realpath(run) || copy_reference(run, out)
     transmission === nothing ||
-        add_transmission(transmission, run, out; network, case_id, iteration, mga, interface_limits)
+        add_transmission(transmission, run, out; network, case_id, iteration, mga, interface_limits, interfaces)
     ref = joinpath(run, "config", "gen")
     buses = read_buses(run)
 

@@ -3,6 +3,11 @@
 
 default_line_map() = joinpath(DATA, "genx_line_map.csv")
 default_interface_limits() = joinpath(DATA, "interface_limits_2030.csv")
+default_interface_map() = joinpath(DATA, "genx_interface_map.csv")
+
+"""`add_transmission`'s ways of setting the interface limits: "add" widens `interface_limits` by GenX's builds, and
+"genx" sets each interface that GenX has lines for to GenX's existing plus new capacity."""
+const INTERFACE_MODES = ("add", "genx")
 
 """Limits whose absolute value is this or more (MW) are unlimited in ACORN's interface table, where they appear as
 -9999."""
@@ -33,7 +38,8 @@ end
 
 """
     add_transmission(expansion, run, out; network=nothing, case_id=nothing, iteration=nothing, mga=nothing,
-                     interface_limits=default_interface_limits(), line_map_path=default_line_map())
+                     interface_limits=default_interface_limits(), line_map_path=default_line_map(),
+                     interfaces="add", interface_map_path=default_interface_map())
 
 Write `out`'s config/grid/interfaceflow_limits.csv and external_interconnects.csv: the interface table
 `interface_limits` and the reference run's external_interconnects.csv, with the new transmission of one GenX solution
@@ -66,18 +72,31 @@ Its `table` column is one of:
   This is for CHPE, which GenX has at 0 MW existing and builds, and which ACORN's HQ_J interconnect already includes.
 - `none`: a line ACORN doesn't model (Hydro-Québec to ISO-NE, IESO to Hydro-Québec).
 
+`interfaces` says how the interface limits are set:
+- `"add"` (default): the line map's `interface` rows widen `interface_limits` by the builds, as above.
+- `"genx"`: each interface of `interface_map_path` (default `data/genx_interface_map.csv`) is set to ± the sum of
+  GenX's existing plus new capacity over the GenX lines mapped to it, which can be below `interface_limits`. GenX's
+  lines from C&E to F and to G-I together set `E-F+E-G`; `E-F` and `E-G` on their own, and the interfaces inside one
+  GenX zone (`C-E`, `G-H`, `H-I`), keep `interface_limits`. Pass the reference run's own table as `interface_limits`
+  to keep its limits there. The line map's `interface` rows are not used, and each of their lines must be in the
+  interface map; the line map's `interconnect` rows widen the interconnects as in `"add"`.
+
 New capacity is rounded to 0.1 MW, which sets the solver's values of 1e-5 MW and less to 0. A line that has new
 capacity but no row in the map raises an error. The limits always start from `interface_limits` and the reference
 run's external_interconnects.csv, so building a run again doesn't add the builds twice. For the same reason `out` must
 differ from `run`: writing into the reference run would change the table the next build starts from.
 
-Also writes `out`/config/grid/transmission_expansion.csv: each line with new capacity (or a `total` row), the ACORN
-limit it changes and by how much (MW, the change in the upper limit).
+Also writes `out`/config/grid/transmission_expansion.csv: each line with new capacity (or a `total` row), and with
+`"genx"` every line of the interface map, the ACORN limit it changes and by how much (MW, the change in the upper
+limit).
 """
 function add_transmission(expansion::AbstractString, run::AbstractString, out::AbstractString; network=nothing,
                           case_id=nothing, iteration=nothing, mga=nothing,
                           interface_limits::AbstractString=default_interface_limits(),
-                          line_map_path=default_line_map())
+                          line_map_path=default_line_map(), interfaces::AbstractString="add",
+                          interface_map_path=default_interface_map())
+    interfaces in INTERFACE_MODES ||
+        throw(ArgumentError("interfaces must be one of $(join(repr.(INTERFACE_MODES), ", ")), not $(repr(interfaces))"))
     if network === nothing
         isdir(expansion) || throw(ArgumentError("network (GenX's Network.csv or its case directory) is needed when " *
                                                 "the expansion table isn't a case directory"))
@@ -119,6 +138,7 @@ function add_transmission(expansion::AbstractString, run::AbstractString, out::A
         for m in eachrow(rows)
             how = coalesce(m.how, "")
             (mw > 0 || how == "total") || continue
+            interfaces == "genx" && m.table == "interface" && continue     # set from the interface map below
             change = 0.0
             if m.table == "interface"
                 i = lookup(interface, m.target, "interfaceflow_limits.csv's zones")
@@ -153,6 +173,8 @@ function add_transmission(expansion::AbstractString, run::AbstractString, out::A
         end
     end
 
+    interfaces == "genx" && genx_interfaces!(lb, ub, report, interface, lines, new, linemap, interface_map_path)
+
     lim.rating_lb, lim.rating_ub = lb, ub
     ext.if_min_mw, ext.if_max_mw = lo, hi
     grid = joinpath(out, "config", "grid")
@@ -164,4 +186,34 @@ function add_transmission(expansion::AbstractString, run::AbstractString, out::A
             join(["$(r.target) $(r.change_mw > 0 ? "+" : "")$(pyformat("%.1f", r.change_mw)) MW"
                   for r in eachrow(changed)], ", ")))
     return report
+end
+
+"""Set each interface of the interface map to ± GenX's existing plus new capacity of its lines (`interfaces="genx"`),
+and add a report row for each line: the interface's change in upper limit is on the row of its first line."""
+function genx_interfaces!(lb, ub, report, interface, lines, new, linemap, interface_map_path)
+    imap = read_table(interface_map_path; types=Dict("genx_line" => String, "target" => String, "note" => String))
+    allunique(imap.genx_line) || throw(ArgumentError("$interface_map_path: a GenX line appears twice"))
+    missed = setdiff(linemap.genx_line[linemap.table .== "interface"], imap.genx_line)
+    isempty(missed) || throw(ArgumentError("$interface_map_path has no row for the line map's interface line(s) " *
+                                           join(missed, ", ")))
+    byline = Dict(r.path => r for r in eachrow(lines))
+    for target in unique(imap.target)
+        haskey(interface, target) ||
+            throw(ArgumentError("$interface_map_path: $target is not in interfaceflow_limits.csv's zones"))
+        members = imap[imap.target .== target, :]
+        for g in members.genx_line
+            haskey(byline, g) ||
+                throw(ArgumentError("$interface_map_path: GenX line $g, for $target, is not in Network.csv"))
+        end
+        built = [round(get(new, byline[g].line, 0.0); digits=1) for g in members.genx_line]
+        cap = sum(byline[g].existing_mw for g in members.genx_line) + sum(built)
+        i = interface[target]
+        change = cap - ub[i]
+        ub[i], lb[i] = cap, 0.0 - cap
+        for (k, g) in enumerate(members.genx_line)
+            push!(report, (byline[g].line, g, built[k], "interface", target, k == 1 ? change : 0.0,
+                           coalesce(members.note[k], "")))
+        end
+    end
+    return nothing
 end
