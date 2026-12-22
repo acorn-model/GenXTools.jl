@@ -14,21 +14,23 @@ written_rows(pool, group, mw) = DataFrame(pool=collect(String, pool), group=fill
 
 """
     build_run(genx, run, out; cpa_path=nothing, case_id=nothing, iteration=nothing, mga=nothing, gas_scale=1.0,
-              gas_method="oldest_first", seed=0, fuel_prices=nothing, pre_retire=nothing, split_combined=false,
-              hydrogen_heat_rate=HYDROGEN_HEAT_RATE, hydrogen_fuel_price=HYDROGEN_FUEL_PRICE, nuclear_bus=nothing,
+              gas_method="oldest_first", seed=0, fleet_path=nothing, fuel_prices=nothing, pre_retire=nothing,
+              split_combined=false, hydrogen_heat_rate=HYDROGEN_HEAT_RATE,
+              hydrogen_fuel_price=HYDROGEN_FUEL_PRICE, nuclear_bus=nothing,
               nuclear_units="pool", nuclear_unit_sizes=default_nuclear_unit_sizes(), within_zone="load",
               transmission=nothing, network=nothing, interface_limits=default_interface_limits(),
               add_genx_builds=false, offshore_sites=default_offshore_sites(), genx_case=nothing)
 
 Write an ACORN run's config/gen/ from one GenX solution: every generator and storage file.
 
-Gas comes from `build_gas` and everything else from the siting rules (siting.jl). The new run starts from a reference
-run, whose config/grid/, config/load/ and simulation.json are copied when the new run lacks them. Capacity is placed at
-the reference run's buses, using their baseline load. Wind and solar without CPA locations are spread over a pool's
-buses in proportion to the reference run's wind and utility solar capacity, and its hydro plants are scaled to GenX's
-hydro capacity. Offshore wind goes to the lease sites of `offshore_sites` (by default data/offshore_sites.csv), at the
-bus of each site's point of interconnection and with the lease area's centroid for the weather series; with
-`offshore_sites=nothing` it is spread like the other wind.
+Gas comes from `build_gas`, which reads the existing fleet from `fleet_path` (by default
+data/existing_thermal_fleet.csv), and everything else from the siting rules (siting.jl). The new run starts from a
+reference run, whose config/grid/, config/load/ and simulation.json are copied when the new run lacks them. Capacity
+is placed at the reference run's buses, using their baseline load. Wind and solar without CPA locations are spread
+over a pool's buses in proportion to the reference run's wind and utility solar capacity, and its hydro plants are
+scaled to GenX's hydro capacity. Offshore wind goes to the lease sites of `offshore_sites` (by default
+data/offshore_sites.csv), at the bus of each site's point of interconnection and with the lease area's centroid for
+the weather series; with `offshore_sites=nothing` it is spread like the other wind.
 
 `transmission` is GenX's network_expansion.csv, its case directory, or an MGA study's combined_network_expansion
 table (read with the same `case_id`, `iteration` and `mga`). When it is given, `add_transmission` writes to
@@ -68,7 +70,8 @@ the weather repository writes their series, `borrow_series` copies the series of
 """
 function build_run(genx::AbstractString, run::AbstractString, out::AbstractString; cpa_path=nothing, case_id=nothing,
                    iteration=nothing, mga=nothing, gas_scale::Real=1.0, gas_method::AbstractString="oldest_first",
-                   seed::Integer=0, fuel_prices=nothing, pre_retire=nothing, split_combined::Bool=false,
+                   seed::Integer=0, fleet_path=nothing, fuel_prices=nothing, pre_retire=nothing,
+                   split_combined::Bool=false,
                    hydrogen_heat_rate=HYDROGEN_HEAT_RATE, hydrogen_fuel_price::Real=HYDROGEN_FUEL_PRICE,
                    nuclear_bus=nothing, nuclear_units::AbstractString="pool",
                    nuclear_unit_sizes=default_nuclear_unit_sizes(), within_zone::AbstractString="load",
@@ -93,8 +96,8 @@ function build_run(genx::AbstractString, run::AbstractString, out::AbstractStrin
     buses = read_buses(run)
 
     kept, _, retired = build_gas(genx, joinpath(gen, "thermal_config.csv"); scale=gas_scale, method=gas_method, seed,
-                                 fuel_prices, pre_retire, split_combined, case_id, iteration, mga)
-    fleet = read_fleet(; fuel_prices)
+                                 fleet_path, fuel_prices, pre_retire, split_combined, case_id, iteration, mga)
+    fleet = read_fleet(fleet_path; fuel_prices)
     fleet = fleet[fleet.FuelType .== "Natural Gas", :]
     if pre_retire !== nothing
         gone = Set(read_table(pre_retire).PTID)

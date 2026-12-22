@@ -296,12 +296,14 @@ src/data/README.md).
 Fuel cost (COST_1, \$/MWh) = HeatRateLM_1 x the mean of the zone's weekly gas prices in `fuel_prices`, using
 nygrid2sienna's mapping from zone to price column; without `fuel_prices`, COST_1 is the heat rate.
 highest_cost_first and lowest_cost_first sort by it; ACORN's FULL_SIMULATION.jl does not read it. HeatRateLM_0 keeps
-the fleet's fitted no-load term (38 of the 227 are negative); nygrid2sienna sets it to 0 for its 2040 cases.
+the fleet's fitted no-load term (38 of the 227 are negative); nygrid2sienna sets it to 0 for its 2040 cases. COST_1 uses
+only the slope, which is below the heat rate at full output where HeatRateLM_0 is positive.
 
 Writes `out` (thermal_config.csv in ACORN's columns, kept units only), <out stem>_matching.csv (per pool: existing,
 target and kept MW, units retired and duplicated, kept MW per zone) and <out stem>_retired.csv (the retired gas units
 with zone, bus, Pmax, heat rate, in-service date and cost). The default fleet is nygrid2sienna's
-Data/clcpa2040/config/thermal_config.csv (227 units); see src/data/README.md.
+Data/clcpa2040/config/thermal_config.csv (227 units), with the heat-rate curves of ten units corrected; see
+src/data/README.md.
 
 ACORN's default thermal formulation (ThermalBasicDispatch) holds every unit at or above Pmin in every hour. With gas
 units in the fleet, set "thermal_formulation" in simulation.json to "dispatch_no_min" (continuous, 0 to Pmax) or

@@ -22,9 +22,11 @@ REPO=$(cd "$(dirname "$0")/../.." && pwd)
 LOAD=$(cd "$LOAD" && pwd); LOAD_CONFIG=$(cd "$LOAD/../config" && pwd)
 gx() { ${JULIA:-julia} --startup-file=no --project="$REPO" -m GenXTools "$@"; }
 
-# --offshore-sites none: the Python package spread offshore wind like the other wind
+# --offshore-sites none: the Python package spread offshore wind like the other wind; --fleet: its fleet, before the
+# heat rates of ten units were corrected
 gx build --genx "$GENX" --cpa "$CPA" --run "$ACORN/runs/test_run" --out "$OUT" \
-    --fuel-prices "$ACORN/time_series/fuelPriceWeekly_2023.csv" --offshore-sites none
+    --fuel-prices "$ACORN/time_series/fuelPriceWeekly_2023.csv" --offshore-sites none \
+    --fleet "$REPO/test/parity/existing_thermal_fleet_python.csv"
 mkdir -p "$OUT/time_series"
 for c in baseline resstock comstock; do
     cp "$LOAD_CONFIG/load_${c}_config.csv" "$OUT/config/load/"

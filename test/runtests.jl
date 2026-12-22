@@ -9,6 +9,8 @@ using XLSX
 
 const G = GenXTools
 const DATA = joinpath(@__DIR__, "data")
+# the fleet as nygrid2sienna and the Python package have it, before ten units' heat rates were corrected
+const PYTHON_FLEET = joinpath(@__DIR__, "parity", "existing_thermal_fleet_python.csv")
 
 """Whether `f()` throws an exception of type `T` whose message contains `text`."""
 function throws(f, T::Type, text::AbstractString)

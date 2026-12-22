@@ -178,6 +178,38 @@ end
         @test (count(<(0), f.HeatRateLM_0), count(>(0), f.HeatRateLM_0)) == (38, 83)
     end
 
+    @testset "ten units' heat-rate curves are corrected, and nothing else" begin
+        fleet_file = joinpath(G.DATA, "existing_thermal_fleet.csv")
+        new, old = G.read_table(fleet_file), G.read_table(PYTHON_FLEET)
+        fix = G.read_table(joinpath(G.DATA, "heat_rate_corrections.csv"))
+        curve = ["HeatRateLM_1", "HeatRateLM_0", "HeatRateQM_2", "HeatRateQM_1", "HeatRateQM_0"]
+        @test names(new) == names(old) && isequal(new[:, Not(curve)], old[:, Not(curve)])
+        changed = [any(new[i, c] != old[i, c] for c in curve) for i in 1:nrow(old)]
+        @test sort(new.PTID[changed]) == sort(fix.PTID)
+        # the other 217 rows are nygrid2sienna's lines, character for character
+        @test readlines(fleet_file)[[true; .!changed]] == readlines(PYTHON_FLEET)[[true; .!changed]]
+        for r in eachrow(fix)
+            was, is = only(eachrow(old[old.PTID .== r.PTID, :])), only(eachrow(new[new.PTID .== r.PTID, :]))
+            @test is.Name == r.Name
+            @test all(isapprox(is[c] * r.divisor, was[c]; rtol=1e-8) for c in curve)
+            ismissing(r.record_mwh) && continue                 # Astoria 3 and 5, whose output was counted twice
+            # the corrected curve, over the hours the unit ran, averages the plant's EIA-923 heat rate
+            average = is.HeatRateLM_1 + is.HeatRateLM_0 * r.record_hours / r.record_mwh
+            @test average ≈ r.eia_fuel_mmbtu / r.eia_net_mwh rtol = 0.005
+            # net generation above the recorded gross output is what shows that the record is incomplete
+            @test r.eia_net_mwh > 1.15 * r.record_mwh
+        end
+    end
+
+    @testset "corrected heat rates leave the units that the default method keeps" begin
+        targets = Dict("A" => 250.0, "B" => 50.0, "C&E" => 1700.0, "F" => 3500.0, "G-I" => 800.0, "J" => 3800.0,
+                       "K" => 900.0)
+        kept = [G.match_gas(G.add_in_service(G.read_fleet(p)), targets)[1] for p in (nothing, PYTHON_FLEET)]
+        @test kept[1].Name == kept[2].Name && kept[1].Pmax == kept[2].Pmax
+        bethlehem = [only(k.heat_rate[k.Name .== "Bethlehem Energy Center"]) for k in kept]
+        @test bethlehem ≈ [6.573280608, 9.794188106]
+    end
+
     @testset "names compared as Python's difflib compares them" begin
         @test G.sequence_ratio("abcd", "bcde") == 0.75
         @test G.sequence_ratio("Jamestown 5", "Jamestown 6") == 2 * 10 / 22
