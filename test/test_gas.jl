@@ -178,36 +178,49 @@ end
         @test (count(<(0), f.HeatRateLM_0), count(>(0), f.HeatRateLM_0)) == (38, 83)
     end
 
-    @testset "ten units' heat-rate curves are corrected, and nothing else" begin
+    @testset "ten units' curves, capacities and ramps are corrected, and nothing else" begin
         fleet_file = joinpath(G.DATA, "existing_thermal_fleet.csv")
         new, old = G.read_table(fleet_file), G.read_table(PYTHON_FLEET)
         fix = G.read_table(joinpath(G.DATA, "heat_rate_corrections.csv"))
         curve = ["HeatRateLM_1", "HeatRateLM_0", "HeatRateQM_2", "HeatRateQM_1", "HeatRateQM_0"]
-        @test names(new) == names(old) && isequal(new[:, Not(curve)], old[:, Not(curve)])
-        changed = [any(new[i, c] != old[i, c] for c in curve) for i in 1:nrow(old)]
+        size = ["Pmax", "Pmin", "maxRampAgc", "maxRamp10", "maxRamp30", "maxRamp60"]
+        rest = Not([curve; size])
+        @test names(new) == names(old) && isequal(new[:, rest], old[:, rest])
+        changed = [any(new[i, c] != old[i, c] for c in [curve; size]) for i in 1:nrow(old)]
         @test sort(new.PTID[changed]) == sort(fix.PTID)
         # the other 217 rows are nygrid2sienna's lines, character for character
         @test readlines(fleet_file)[[true; .!changed]] == readlines(PYTHON_FLEET)[[true; .!changed]]
         for r in eachrow(fix)
             was, is = only(eachrow(old[old.PTID .== r.PTID, :])), only(eachrow(new[new.PTID .== r.PTID, :]))
             @test is.Name == r.Name
-            @test all(isapprox(is[c] * r.divisor, was[c]; rtol=1e-8) for c in curve)
+            @test (was.Pmax, is.Pmax) == (r.record_pmax, r.pmax)
+            m = is.Pmax / was.Pmax
+            @test all(isapprox(is[c], m * was[c]; rtol=1e-8) for c in size)
+            # at each fraction of Pmax, the fitted line's and quadratic's heat rates are the old ones over the divisor
+            line(u, x) = u.HeatRateLM_1 + u.HeatRateLM_0 / x
+            quadratic(u, x) = u.HeatRateQM_2 * x + u.HeatRateQM_1 + u.HeatRateQM_0 / x
+            @test all(isapprox(f(is, x * is.Pmax) * r.divisor, f(was, x * was.Pmax); rtol=1e-8)
+                      for f in (line, quadratic), x in (0.3, 0.6, 1.0))
             ismissing(r.record_mwh) && continue                 # Astoria 3 and 5, whose output was counted twice
             # the corrected curve, over the hours the unit ran, averages the plant's EIA-923 heat rate
-            average = is.HeatRateLM_1 + is.HeatRateLM_0 * r.record_hours / r.record_mwh
+            average = is.HeatRateLM_1 + is.HeatRateLM_0 * r.record_hours / (m * r.record_mwh)
             @test average ≈ r.eia_fuel_mmbtu / r.eia_net_mwh rtol = 0.005
             # net generation above the recorded gross output is what shows that the record is incomplete
             @test r.eia_net_mwh > 1.15 * r.record_mwh
         end
     end
 
-    @testset "corrected heat rates leave the units that the default method keeps" begin
+    @testset "the default method with the corrected capacities" begin
         targets = Dict("A" => 250.0, "B" => 50.0, "C&E" => 1700.0, "F" => 3500.0, "G-I" => 800.0, "J" => 3800.0,
                        "K" => 900.0)
         kept = [G.match_gas(G.add_in_service(G.read_fleet(p)), targets)[1] for p in (nothing, PYTHON_FLEET)]
-        @test kept[1].Name == kept[2].Name && kept[1].Pmax == kept[2].Pmax
-        bethlehem = [only(k.heat_rate[k.Name .== "Bethlehem Energy Center"]) for k in kept]
-        @test bethlehem ≈ [6.573280608, 9.794188106]
+        bethlehem = [only(eachrow(k[k.Name .== "Bethlehem Energy Center", :])) for k in kept]
+        @test [b.heat_rate for b in bethlehem] ≈ [6.573280608, 9.794188106]
+        @test [b.Pmax for b in bethlehem] == [893.1, 618.0]
+        # zone F keeps less of its other capacity, and stays as close to its target
+        others = [sum(k.Pmax[(k.zone .== "F") .& (k.Name .!= "Bethlehem Energy Center")]) for k in kept]
+        @test others[1] < others[2]
+        @test all(abs(sum(k.Pmax[k.zone .== "F"]) - targets["F"]) < 100 for k in kept)
     end
 
     @testset "names compared as Python's difflib compares them" begin
