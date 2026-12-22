@@ -1,6 +1,6 @@
 # Using GenXTools
 
-Each command runs as `julia --project=<genx-tools> -m GenXTools <command>`. Its `--help` lists its options and names
+Each command runs as `julia --project=<GenXTools.jl> -m GenXTools <command>`. Its `--help` lists its options and names
 the function whose docstring gives the method and outputs. The README's Getting Started section builds a run from
 ACORN's `test_run` with `build`, `series` and `ties`.
 
