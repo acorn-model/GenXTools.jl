@@ -34,7 +34,7 @@ Reference data for the package's functions (files in `src/`).
   it. The PJM shares are `genx_tie_map.csv`'s. Two rows set a limit to GenX's existing plus new capacity (`how` =
   `total`): CHPE's interconnect and ACORN's interface between PJM_East and PJM_Rest. Check it before using another GenX
   network.
-- `genx_interface_map.csv`: for `transmission.jl` with `interfaces="genx"`, maps each of GenX's lines between New
+- `genx_interface_map.csv`: for `transmission.jl` with `interface_limits="genx"`, maps each of GenX's lines between New
   York's zones, and its line from PJM_East to PJM_Rest, to the ACORN interface (by its `zones` label) whose limits are
   set to the line's existing plus new capacity. GenX's lines from C&E to F and to G-I both map to `E-F+E-G`, which gets
   the sum of the two. Check it before using another GenX network.

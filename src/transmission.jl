@@ -15,14 +15,23 @@ default_interface_limits() = "rna2026"
 function interface_table(table::AbstractString)
     haskey(INTERFACE_TABLES, table) && return joinpath(DATA, INTERFACE_TABLES[table])
     isfile(table) && return table
-    throw(ArgumentError("interface_limits must be one of $(join(repr.(sort(collect(keys(INTERFACE_TABLES)))), ", ")) " *
-                        "or a CSV file, not $(repr(table))"))
+    names = join(repr.(sort(collect(keys(INTERFACE_TABLES)))), ", ")
+    throw(ArgumentError("interface_limits must be one of $(names), \"genx\" or a CSV file, not $(repr(table))"))
 end
 
-"""`add_transmission`'s ways of setting the interface limits: "add" widens `interface_limits` by GenX's builds,
-"table" keeps `interface_limits`, and "genx" sets each interface that GenX has lines for to GenX's existing plus new
-capacity."""
-const INTERFACE_MODES = ("add", "table", "genx")
+"""
+    acorn_interface_limits(interface_limits=default_interface_limits(), add_genx_builds=false)
+
+The value of ACORN's option `interface_limits` (ACORN 1.3 or later) for a run that `add_transmission` wrote with these
+arguments: the table's name when `interface_limits` is `"rna2026"` or `"rna2020"` and `add_genx_builds` is false,
+since the run's interfaceflow_limits.csv then has that table's limits for New York's interfaces, and otherwise
+`"interfaceflow_limits.csv"`, which has ACORN read the file.
+"""
+function acorn_interface_limits(interface_limits::AbstractString=default_interface_limits(),
+                                add_genx_builds::Bool=false)
+    return haskey(INTERFACE_TABLES, interface_limits) && !add_genx_builds ? interface_limits :
+           "interfaceflow_limits.csv"
+end
 
 """Limits whose absolute value is this or more (MW) are unlimited in ACORN's interface table, where they appear as
 -9999."""
@@ -53,23 +62,39 @@ end
 
 """
     add_transmission(expansion, run, out; network=nothing, case_id=nothing, iteration=nothing, mga=nothing,
-                     interface_limits=default_interface_limits(), line_map_path=default_line_map(),
-                     interfaces="add", interface_map_path=default_interface_map())
+                     interface_limits=default_interface_limits(), add_genx_builds=false,
+                     line_map_path=default_line_map(), interface_map_path=default_interface_map())
 
-Write `out`'s config/grid/interfaceflow_limits.csv and external_interconnects.csv: the interface table
-`interface_limits` and the reference run's external_interconnects.csv, with the new transmission of one GenX solution
-added to their limits. It also copies the reference run's interfaceflow_mapping.csv, which defines the interfaces, so a
-run rebuilt after the reference run's interfaces change gets the mapping that matches its limits.
+Write `out`'s config/grid/interfaceflow_limits.csv and external_interconnects.csv from the interface limits
+`interface_limits` and the reference run's external_interconnects.csv. The new transmission of one GenX solution
+widens the interconnects' limits and sets `PJM_East-PJM_Rest` in every build, and it changes New York's interfaces only
+with `add_genx_builds=true` or `interface_limits="genx"` (below). It also copies the reference run's interfaceflow_mapping.csv, which defines the
+interfaces, so a run rebuilt after the reference run's interfaces change gets the mapping that matches its limits.
+`acorn_interface_limits` gives the value of ACORN's option `interface_limits` for the run.
 
-`interface_limits` is the name of one of the package's tables (`INTERFACE_TABLES`) or the path of a CSV file. The
-default, `"rna2026"`, has NYISO's limits for 2030 to 2034 from its 2026 Reliability Needs Assessment, the limits of
-ACORN's `test_run`; `"rna2020"` has those for 2024 to 2030 from its 2020 assessment. NYISO's limits include the
-transmission it expects in service in the years each table covers, such as Propel NY on Long Island in the 2026 table,
-and GenX's builds on the same paths may duplicate it; with `interfaces="table"` the builds leave these limits as they
-are. The table must list the same interfaces (`index` and `zones`) as the reference run's interfaceflow_limits.csv,
-since the reference run's interfaceflow_mapping.csv defines them; pass the reference run's own table to start from its
-limits. The package's tables have ACORN's interface 14, `PJM_East-PJM_Rest`, at GenX's existing 9,980 MW; the line map
-sets it from GenX's line PJM_East_to_PJM_Rest in every build.
+`interface_limits` is the name of one of the package's tables (`INTERFACE_TABLES`), `"genx"`, or the path of a CSV
+file:
+- `"rna2026"` (default) has NYISO's limits for 2030 to 2034 from its 2026 Reliability Needs Assessment, the limits of
+  ACORN's `test_run`; `"rna2020"` has those for 2024 to 2030 from its 2020 assessment. NYISO's limits include the
+  transmission it expects in service in the years each table covers, such as Propel NY on Long Island in the 2026
+  table. GenX's builds on the same paths may duplicate it, so by default the builds leave these limits as they are.
+  With `add_genx_builds=true`, the builds widen them (the line map's `interface` rows, below).
+- `"genx"` sets each interface of `interface_map_path` (default `data/genx_interface_map.csv`) to ± the sum of GenX's
+  existing plus new capacity over the GenX lines mapped to it, which can be below NYISO's limits. GenX's lines from
+  C&E to F and to G-I together set `E-F+E-G`. The interfaces that the interface map doesn't set take the limits of
+  `"rna2026"`, whatever the reference run's are: `E-F` and `E-G` on their own, the interfaces inside one GenX zone
+  (`C-E`, `G-H`, `H-I`), and the groups UPNY-SENY and ConEd-LIPA. Like the package's tables, `"genx"` needs a
+  reference run with `test_run`'s interfaces (`index` and `zones`). The line map's `interface` rows are not used, and
+  each of their lines must be in the interface map. `add_genx_builds=true` is an error here, since GenX's limits
+  already include its builds.
+- a CSV file must list the same interfaces (`index` and `zones`) as the reference run's interfaceflow_limits.csv,
+  since the reference run's interfaceflow_mapping.csv defines them; pass the reference run's own table to start from
+  its limits. `add_genx_builds` applies to it as to the package's tables.
+
+The package's tables have ACORN's interface 14, `PJM_East-PJM_Rest`, at GenX's existing 9,980 MW; in every build GenX's
+line PJM_East_to_PJM_Rest sets it, through the line map's `total` row or, with `"genx"`, the interface map. ACORN reads
+this interface's limits from interfaceflow_limits.csv even when its option `interface_limits` names one of its tables,
+since NYISO's assessments don't set it.
 
 `expansion` is read by `read_expansion` (a case directory, its network_expansion.csv, or an MGA combined table with
 the solution chosen by `case_id`, `iteration` and `mga`). `network` is GenX's Network.csv or the case directory that
@@ -78,31 +103,24 @@ holds it; it defaults to `expansion` when that is a case directory.
 `line_map_path` (default `data/genx_line_map.csv`) says where each GenX line goes, one row per ACORN limit it changes.
 Its `table` column is one of:
 - `interface` with `how` = `add`: an interface of interfaceflow_limits.csv; `target` is the interface's `zones` label
-  (as in ACORN's `test_run`). The line's new capacity times `share` widens both of the interface's limits; a limit
-  whose absolute value is 9,999 MW or more stays as it is (unlimited). A line has a row for each interface it crosses:
-  the line from C&E to G-I widens `E-G`, the Central East and Marcy group (`E-F+E-G`) and UPNY-SENY
-  (`E-G+F-G+ISONE-G`).
+  (as in ACORN's `test_run`). With `add_genx_builds=true`, the line's new capacity times `share` widens both of the
+  interface's limits; a limit whose absolute value is 9,999 MW or more stays as it is (unlimited). A line has a row
+  for each interface it crosses: the line from C&E to G-I widens `E-G`, the Central East and Marcy group (`E-F+E-G`)
+  and UPNY-SENY (`E-G+F-G+ISONE-G`).
 - `interface` with `how` = `total`: the interface's limits are set to ± `share` times GenX's existing plus new
   capacity. This is for the line from PJM_East to PJM_Rest, whose limit in ACORN is the interface `PJM_East-PJM_Rest`
   on the branches between the two regions' external buses.
 - `interconnect` with `how` = `add`: an interconnect row of external_interconnects.csv; `target` is its Source name
-  (Source_<name>_<bus_id>, as in `sources`). The line's new capacity times `share` widens both of its limits. The new
-  capacity of GenX's two lines to PJM_Rest is split over the two western PJM rows in the shares of `genx_tie_map.csv`.
+  (Source_<name>_<bus_id>, as in `sources`). The line's new capacity times `share` widens both of its limits, whatever
+  `interface_limits` and `add_genx_builds` are. The new capacity of GenX's two lines to PJM_Rest is split over the two
+  western PJM rows in the shares of `genx_tie_map.csv`.
 - `interconnect` with `how` = `total`: the row's limits are set to ± `share` times GenX's existing plus new capacity.
   This is for CHPE, which GenX has at 0 MW existing and builds, and which ACORN's HQ_J interconnect already includes.
 - `none`: a line ACORN doesn't model (Hydro-Québec to ISO-NE, IESO to Hydro-Québec).
 
-`interfaces` says how the interface limits are set:
-- `"add"` (default): the line map's `interface` rows widen `interface_limits` by the builds, as above.
-- `"table"`: New York's interfaces keep `interface_limits`. The line map's `total` row for PJM_East to PJM_Rest and its
-  `interconnect` rows apply as in `"add"`.
-- `"genx"`: each interface of `interface_map_path` (default `data/genx_interface_map.csv`) is set to ± the sum of GenX's
-  existing plus new capacity over the GenX lines mapped to it, which can be below `interface_limits`. GenX's lines from
-  C&E to F and to G-I together set `E-F+E-G`. The interfaces that the interface map doesn't set keep `interface_limits`:
-  `E-F` and `E-G` on their own, the interfaces inside one GenX zone (`C-E`, `G-H`, `H-I`), and the groups UPNY-SENY and
-  ConEd-LIPA. Pass the reference run's own table as `interface_limits` to keep its limits there. The line map's
-  `interface` rows are not used, and each of their lines must be in the interface map; the line map's `interconnect`
-  rows widen the interconnects as in `"add"`.
+ACORN applies the interconnects' limits to the Hydro-Québec ties in every run. With `"neighbors": "sources"` and a
+`tie_limits` file such as the one `build_ties` writes, they also cap the other ties, and the file's hourly limits must
+lie within them; otherwise the ties to ISO-NE, PJM and IESO take NYISO's limits.
 
 New capacity is rounded to 0.1 MW, which sets the solver's values of 1e-5 MW and less to 0. A line that has new
 capacity but no row in the map raises an error. The limits always start from `interface_limits` and the reference
@@ -111,15 +129,17 @@ differ from `run`: writing into the reference run would change the table the nex
 
 Also writes `out`/config/grid/transmission_expansion.csv: each line with new capacity (or a `total` row), and with
 `"genx"` every line of the interface map, the ACORN limit it changes and by how much (MW, the change in the upper
-limit). With `"table"`, a build on one of New York's interfaces has a change of 0 MW.
+limit). With a table or a file and without `add_genx_builds`, a build on one of New York's interfaces has a change of
+0 MW.
 """
 function add_transmission(expansion::AbstractString, run::AbstractString, out::AbstractString; network=nothing,
                           case_id=nothing, iteration=nothing, mga=nothing,
-                          interface_limits::AbstractString=default_interface_limits(),
-                          line_map_path=default_line_map(), interfaces::AbstractString="add",
-                          interface_map_path=default_interface_map())
-    interfaces in INTERFACE_MODES ||
-        throw(ArgumentError("interfaces must be one of $(join(repr.(INTERFACE_MODES), ", ")), not $(repr(interfaces))"))
+                          interface_limits::AbstractString=default_interface_limits(), add_genx_builds::Bool=false,
+                          line_map_path=default_line_map(), interface_map_path=default_interface_map())
+    genx = interface_limits == "genx"
+    genx && add_genx_builds &&
+        throw(ArgumentError("add_genx_builds widens a table or file of limits by GenX's builds; with " *
+                            "interface_limits \"genx\" the builds are already in GenX's limits"))
     if network === nothing
         isdir(expansion) || throw(ArgumentError("network (GenX's Network.csv or its case directory) is needed when " *
                                                 "the expansion table isn't a case directory"))
@@ -136,7 +156,7 @@ function add_transmission(expansion::AbstractString, run::AbstractString, out::A
 
     ref = joinpath(run, "config", "grid")
     reflim = read_table(joinpath(ref, "interfaceflow_limits.csv"))
-    limits_file = interface_table(interface_limits)
+    limits_file = interface_table(genx ? default_interface_limits() : interface_limits)
     lim = read_table(limits_file)
     for (t, file) in ((reflim, joinpath(ref, "interfaceflow_limits.csv")), (lim, limits_file))
         "zones" in names(t) || throw(ArgumentError("$file has no zones column to find the interfaces by"))
@@ -164,9 +184,9 @@ function add_transmission(expansion::AbstractString, run::AbstractString, out::A
         for m in eachrow(rows)
             how = coalesce(m.how, "")
             (mw > 0 || how == "total") || continue
-            interfaces == "genx" && m.table == "interface" && continue     # set from the interface map below
-            if interfaces == "table" && m.table == "interface" && how == "add"
-                note = join(filter(!isempty, [coalesce(m.note, ""), "not added: interfaces = table"]), "; ")
+            genx && m.table == "interface" && continue     # set from the interface map below
+            if !add_genx_builds && m.table == "interface" && how == "add"
+                note = join(filter(!isempty, [coalesce(m.note, ""), "not added: add_genx_builds is false"]), "; ")
                 push!(report, (r.line, r.path, mw, m.table, coalesce(m.target, ""), 0.0, note))
                 continue
             end
@@ -204,7 +224,7 @@ function add_transmission(expansion::AbstractString, run::AbstractString, out::A
         end
     end
 
-    interfaces == "genx" && genx_interfaces!(lb, ub, report, interface, lines, new, linemap, interface_map_path)
+    genx && genx_interfaces!(lb, ub, report, interface, lines, new, linemap, interface_map_path)
 
     lim.rating_lb, lim.rating_ub = lb, ub
     ext.if_min_mw, ext.if_max_mw = lo, hi
@@ -217,11 +237,14 @@ function add_transmission(expansion::AbstractString, run::AbstractString, out::A
     println("transmission: " * (nrow(changed) == 0 ? "no limits changed" :
             join(["$(r.target) $(r.change_mw > 0 ? "+" : "")$(pyformat("%.1f", r.change_mw)) MW"
                   for r in eachrow(changed)], ", ")))
+    println("transmission: ACORN's interface_limits for this run is " *
+            repr(acorn_interface_limits(interface_limits, add_genx_builds)))
     return report
 end
 
-"""Set each interface of the interface map to ± GenX's existing plus new capacity of its lines (`interfaces="genx"`),
-and add a report row for each line: the interface's change in upper limit is on the row of its first line."""
+"""Set each interface of the interface map to ± GenX's existing plus new capacity of its lines
+(`interface_limits="genx"`), and add a report row for each line: the interface's change in upper limit is on the row of
+its first line."""
 function genx_interfaces!(lb, ub, report, interface, lines, new, linemap, interface_map_path)
     imap = read_table(interface_map_path; types=Dict("genx_line" => String, "target" => String, "note" => String))
     allunique(imap.genx_line) || throw(ArgumentError("$interface_map_path: a GenX line appears twice"))

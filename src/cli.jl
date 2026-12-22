@@ -147,15 +147,14 @@ function cli_settings(; testing::Bool=false)
                    "case directory"
         "--interface-limits"
             default = default_interface_limits()
-            help = "with --transmission, the interface table to start from: rna2026 (default; NYISO's limits for " *
-                   "2030 to 2034 from its 2026 Reliability Needs Assessment), rna2020 (for 2024 to 2030 from its " *
-                   "2020 assessment), or a CSV file; it must list the reference run's interfaces"
-        "--interfaces"
-            default = "add"
-            range_tester = in(INTERFACE_MODES)
-            help = "with --transmission, add: widen --interface-limits by GenX's builds; table: keep New York's " *
-                   "interfaces at --interface-limits; genx: set each interface GenX has lines for to GenX's existing " *
-                   "plus new capacity, and keep the others' limits from --interface-limits"
+            help = "with --transmission, New York's interface limits: rna2026 (default; NYISO's limits for 2030 to " *
+                   "2034 from its 2026 Reliability Needs Assessment), rna2020 (for 2024 to 2030 from its 2020 " *
+                   "assessment), genx (each interface GenX has lines for at GenX's existing plus new capacity, the " *
+                   "others at rna2026's limits), or a CSV file that lists the reference run's interfaces"
+        "--add-genx-builds"
+            action = :store_true
+            help = "with --transmission, widen New York's interfaces in --interface-limits (a table or a file, not " *
+                   "genx) by GenX's builds; without it, they keep the limits of --interface-limits"
         "--offshore-sites"
             default = default_offshore_sites()
             help = "offshore wind lease sites: each pool's offshore wind is split over its sites in proportion to " *
@@ -355,7 +354,7 @@ function run_command(args::AbstractVector{<:AbstractString}; testing::Bool=false
                   nuclear_bus=Dict(key_value(x, v -> parse(Int, v)) for x in a["nuclear-bus"]),
                   nuclear_units=a["nuclear-units"], nuclear_unit_sizes=a["nuclear-unit-sizes"],
                   within_zone=a["within-zone"], transmission=a["transmission"], network=a["network"],
-                  interface_limits=a["interface-limits"], interfaces=a["interfaces"],
+                  interface_limits=a["interface-limits"], add_genx_builds=a["add-genx-builds"],
                   offshore_sites=a["offshore-sites"] == "none" ? nothing : a["offshore-sites"], genx_case=a["case"])
     elseif cmd == "gas"
         build_gas(a["genx"], a["out"]; scale=a["scale"], method=a["method"], seed=a["seed"], fleet_path=a["fleet"],
