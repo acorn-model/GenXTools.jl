@@ -40,10 +40,10 @@ interconnects(out) = G.read_table(joinpath(out, "config", "grid", "external_inte
     out = joinpath(dirname(run), "out")
     quiet(f) = redirect_stdout(f, devnull)
 
-    report = quiet(() -> G.add_transmission(expansion, run, out; network, mga="Min"))
+    report = quiet(() -> G.add_transmission(expansion, run, out; network, mga="Min", add_genx_builds=true))
     lim = limits(out)
     bounds(l, zones) = Tuple(l[l.zones .== zones, [:rating_lb, :rating_ub]][1, :])
-    @testset "interfaces widen both ways from the 2026 RNA limits, unlimited bounds stay" begin
+    @testset "add_genx_builds: interfaces widen both ways from the 2026 RNA limits, unlimited bounds stay" begin
         @test nrow(lim) == 16
         @test bounds(lim, "E-G") == (-2600.0, 3300.0)
         @test bounds(lim, "E-F+E-G") == (-4400.0, 6150.0)
@@ -59,10 +59,11 @@ interconnects(out) = G.read_table(joinpath(out, "config", "grid", "external_inte
     end
     @testset "or from another table on the same interfaces" begin
         own = joinpath(dirname(run), "own")
-        quiet(() -> G.add_transmission(expansion, run, own; network, mga="Min",
+        quiet(() -> G.add_transmission(expansion, run, own; network, mga="Min", add_genx_builds=true,
                                        interface_limits=joinpath(run, "config", "grid", "interfaceflow_limits.csv")))
         @test bounds(limits(own), "E-G") == (-2600.0, 4300.0)
-        quiet(() -> G.add_transmission(expansion, run, own; network, mga="Min", interface_limits="rna2020"))
+        quiet(() -> G.add_transmission(expansion, run, own; network, mga="Min", interface_limits="rna2020",
+                                       add_genx_builds=true))
         l = limits(own)
         @test bounds(l, "E-G") == (-2600.0, 3300.0)
         @test bounds(l, "E-G+F-G+ISONE-G") == (-9999.0, 8150.0)
@@ -72,7 +73,7 @@ interconnects(out) = G.read_table(joinpath(out, "config", "grid", "external_inte
         @test throws(() -> G.add_transmission(expansion, run, own; network, mga="Min", interface_limits=other),
                      ArgumentError, "list different interfaces")
         @test throws(() -> G.add_transmission(expansion, run, own; network, mga="Min", interface_limits="rna2018"),
-                     ArgumentError, "interface_limits must be one of \"rna2020\", \"rna2026\" or a CSV file")
+                     ArgumentError, "interface_limits must be one of \"rna2020\", \"rna2026\", \"genx\" or a CSV file")
     end
     ext = interconnects(out)
     row(name, bus) = ext[(ext.name .== name) .& (ext.bus_id .== bus), :][1, :]
@@ -95,9 +96,9 @@ interconnects(out) = G.read_table(joinpath(out, "config", "grid", "external_inte
         @test read(joinpath(out, "config", "grid", "interfaceflow_mapping.csv")) ==
               read(joinpath(run, "config", "grid", "interfaceflow_mapping.csv"))
     end
-    @testset "interfaces = \"table\" keeps New York's interfaces at the table's limits" begin
+    @testset "by default New York's interfaces keep the table's limits" begin
         tab = joinpath(dirname(run), "table")
-        r = quiet(() -> G.add_transmission(expansion, run, tab; network, mga="Min", interfaces="table"))
+        r = quiet(() -> G.add_transmission(expansion, run, tab; network, mga="Min"))
         l, base = limits(tab), G.read_table(G.interface_table("rna2026"))
         ny = l.zones .!= "PJM_East-PJM_Rest"
         @test l.zones == base.zones
@@ -109,8 +110,16 @@ interconnects(out) = G.read_table(joinpath(out, "config", "grid", "external_inte
         @test all(built.change_mw .== 0) && all(occursin.("not added", built.note))
         @test nrow(r) == nrow(report)
     end
+    @testset "ACORN's interface_limits for the run" begin
+        @test G.acorn_interface_limits() == "rna2026"
+        @test G.acorn_interface_limits("rna2020") == "rna2020"
+        @test G.acorn_interface_limits("rna2026", true) == "interfaceflow_limits.csv"
+        @test G.acorn_interface_limits("genx") == "interfaceflow_limits.csv"
+        @test G.acorn_interface_limits(joinpath(run, "config", "grid", "interfaceflow_limits.csv")) ==
+              "interfaceflow_limits.csv"
+    end
     @testset "building again starts from the reference run" begin
-        quiet(() -> G.add_transmission(expansion, run, out; network, mga="Min"))
+        quiet(() -> G.add_transmission(expansion, run, out; network, mga="Min", add_genx_builds=true))
         @test limits(out) == lim
     end
     @testset "a total of 0 MW closes the interconnect" begin
@@ -153,14 +162,12 @@ function genx_network(dir)
     return joinpath(dir, "Network_p3.csv"), joinpath(dir, "network_expansion_p3.csv")
 end
 
-@testset "transmission with interfaces = \"genx\"" begin
+@testset "transmission with interface_limits = \"genx\"" begin
     run, small_network, small_expansion = transmission_fixture()
     network, expansion = genx_network(dirname(run))
-    reference = joinpath(run, "config", "grid", "interfaceflow_limits.csv")
     out = joinpath(dirname(run), "genx")
     quiet(f) = redirect_stdout(f, devnull)
-    report = quiet(() -> G.add_transmission(expansion, run, out; network, interfaces="genx",
-                                            interface_limits=reference))
+    report = quiet(() -> G.add_transmission(expansion, run, out; network, interface_limits="genx"))
     lim = limits(out)
     bounds(zones) = Tuple(lim[lim.zones .== zones, [:rating_lb, :rating_ub]][1, :])
     @testset "GenX's existing plus new capacity, the same both ways" begin
@@ -173,17 +180,17 @@ end
         @test bounds("K-J") == (-800.0, 800.0)
         @test bounds("PJM_East-PJM_Rest") == (-10778.0, 10778.0)
     end
-    @testset "C&E's lines to F and to G-I set E-F+E-G; the rest keep interface_limits" begin
+    @testset "C&E's lines to F and to G-I set E-F+E-G; the rest keep the limits of rna2026" begin
         @test bounds("E-F+E-G") == (-2600.0, 2600.0)         # F: 0 MW existing; G-I: 1,600 MW existing, 1,000 built
         @test bounds("E-F") == (-9999.0, 4125.0)
-        @test bounds("E-G") == (-1600.0, 3300.0)
+        @test bounds("E-G") == (-1600.0, 2300.0)             # rna2026's, not the reference run's 3,300 MW
         @test bounds("C-E") == (-9999.0, 4975.0)
         @test bounds("G-H") == (-9999.0, 7575.0)
         @test bounds("H-I") == (-9999.0, 8450.0)
         @test bounds("E-G+F-G+ISONE-G") == (-9999.0, 5500.0)
         @test bounds("I-K+J-K") == (-3625.0, 3250.0)
     end
-    @testset "interconnects widen as with \"add\"" begin
+    @testset "interconnects widen as with the tables" begin
         ext = interconnects(out)
         neptune = ext[ext.name .== "PJM_HVDC_Neptune", :][1, :]
         @test (neptune.if_min_mw, neptune.if_max_mw) == (-713.0, 713.0)
@@ -196,10 +203,10 @@ end
         @test isempty(report[(report.table .== "interface") .& (report.target .== "E-G"), :])
     end
     @testset "errors" begin
-        @test throws(() -> G.add_transmission(expansion, run, out; network, interfaces="both"), ArgumentError,
-                     "interfaces must be one of")
+        @test throws(() -> G.add_transmission(expansion, run, out; network, interface_limits="genx",
+                                              add_genx_builds=true), ArgumentError, "already in GenX's limits")
         @test throws(() -> G.add_transmission(small_expansion, run, joinpath(dirname(run), "g2");
-                                              network=small_network, mga="Min", interfaces="genx"),
+                                              network=small_network, mga="Min", interface_limits="genx"),
                      ArgumentError, "GenX line NY_Z_A_to_NY_Z_B, for A-B, is not in Network.csv")
     end
 end
@@ -209,12 +216,12 @@ end
                      G.cli_settings(; testing=true))["build"]
     @test (a["transmission"], a["network"]) == ("t", "n")
     @test a["interface-limits"] == G.default_interface_limits()
-    @test a["interfaces"] == "add"
+    @test a["add-genx-builds"] == false
     @test a["offshore-sites"] == G.default_offshore_sites()
-    g = G.parse_args(["build", "--genx", "g", "--run", "r", "--out", "o", "--interfaces", "genx"],
+    g = G.parse_args(["build", "--genx", "g", "--run", "r", "--out", "o", "--interface-limits", "genx"],
                      G.cli_settings(; testing=true))["build"]
-    @test g["interfaces"] == "genx"
-    t = G.parse_args(["build", "--genx", "g", "--run", "r", "--out", "o", "--interfaces", "table",
+    @test g["interface-limits"] == "genx"
+    t = G.parse_args(["build", "--genx", "g", "--run", "r", "--out", "o", "--add-genx-builds",
                       "--interface-limits", "rna2020"], G.cli_settings(; testing=true))["build"]
-    @test (t["interfaces"], t["interface-limits"]) == ("table", "rna2020")
+    @test (t["add-genx-builds"], t["interface-limits"]) == (true, "rna2020")
 end

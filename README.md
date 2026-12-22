@@ -78,7 +78,7 @@ root, `--project=genx-tools`), and each one's `--help` lists its options.
 
 | Command | What it writes |
 |---|---|
-| `build` | a new run's generators and storage (`config/gen/`); with `--transmission`, also its interface and tie limits with GenX's transmission builds |
+| `build` | a new run's generators and storage (`config/gen/`); with `--transmission`, also its interface and interconnect limits with GenX's transmission builds |
 | `gas` | only the gas fleet (`thermal_config.csv`), matched to GenX's gas capacity |
 | `series` | stand-in wind and solar series for a new run, copied from the nearest units of the reference run, with links to the year's other series |
 | `ties` | hourly import and export limits for ACORN's ties, from GenX's flows |
@@ -108,7 +108,13 @@ julia --project=. -m GenXTools ties --genx <GenX case dir> --run <ACORN.jl>/runs
 keys in it:
 
 - `"sim_years"` to the year given to `series` and `ties` (1983 above), since they write series for that year only;
-- `"tie_limits"` to `"hourly"`, so that ACORN reads the limits that `ties` writes;
+- `"tie_limits"` to `"tie_limits_{year}.csv"`, so that ACORN reads the hourly limits that `ties` writes (with
+  `"neighbors": "nodes"`, it applies them to the Hydro-Québec ties only), or leave it at ACORN's default, `"rna2026"`,
+  NYISO's limits;
+- `"interface_limits"`, when `build` was given `--transmission`, to the value it prints: `"interfaceflow_limits.csv"`
+  with `--interface-limits genx`, a CSV file or `--add-genx-builds`, so that ACORN reads the limits `build` wrote, and
+  otherwise the table's name. Without `--transmission`, as in the commands above, leave it at ACORN's default,
+  `"rna2026"`, which has `test_run`'s limits;
 - `"thermal_formulation"` to one that lets units turn off, such as `"dispatch_no_min"` or `"basic_uc"`. Under the
   default, `"basic_dispatch"`, every gas unit that the GenX solution keeps would run in every hour.
 
