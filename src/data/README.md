@@ -2,10 +2,11 @@ Reference data for the package's functions (files in `src/`).
 
 - `existing_thermal_fleet.csv`: `Data/clcpa2040/config/thermal_config.csv` from NatLabRockies/nygrid2sienna (commit
   cbf9ca0; BSD 3-Clause, Copyright (c) 2025 Alliance for Sustainable Energy, LLC): the 227 existing NY thermal units
-  with heat rates, ramps and buses of the reduced NYgrid network that ACORN uses. The heat-rate curves of ten units are
-  corrected (below). Used by `gas.jl`.
-- `heat_rate_corrections.csv`: the ten units' divisors (below), with the fuel, generation and hours behind those of the
-  eight combined cycles. The package does not read it; the tests check the fleet table against it.
+  with heat rates, ramps and buses of the reduced NYgrid network that ACORN uses. The heat-rate curves, capacities,
+  minimum outputs and ramp limits of ten units are corrected (below). Used by `gas.jl`.
+- `heat_rate_corrections.csv`: the ten units' divisors and capacities before and after (below), with the fuel,
+  generation and hours behind the divisors of the eight combined cycles. The package does not read it; the tests check
+  the fleet table against it.
 - `retired_generators_2025.csv`: PTIDs nygrid2sienna marks unavailable in its 2040 cases (same source). Optional
   input to `gas --pre-retire`.
 - `goldbook_2026_in_service.csv`: zone, PTID, station-unit name and in-service date of the 688 units read from Table
@@ -137,11 +138,11 @@ Reference data for the package's functions (files in `src/`).
     to 2 days (CNSC, Science and Reactor Fundamentals: Reactor Physics, 2003, p. 95; U.S.-Canada Power System Outage
     Task Force, Final Report on the August 14, 2003 Blackout in the United States and Canada, 2004, p. 123).
 
-## Corrected heat rates
+## Corrected heat rates and capacities
 
 nygrid2sienna's heat-rate curves come from NYgrid, which fitted them, for 121 of the 227 units, to hourly heat input and
 output in the emissions records of the Regional Greenhouse Gas Initiative (RGGI). For ten units those records give the
-wrong output, so the curves are wrong too.
+wrong output, so the curves and `Pmax`, the highest recorded output, are wrong too.
 
 **Output of a steam turbine left out.** Eight combined cycles report the output of their combustion turbines but not all
 the output of their steam turbine. Their net generation on Form EIA-923 is 1.2 to 1.5 times the recorded gross output.
@@ -151,38 +152,47 @@ divided by the ratio of its mean heat rate while the unit ran
 generation) in the same years. The ratio is rounded to two decimals. In the table, Pmax is in MW and the heat rates are
 in MMBtu/MWh at the higher heating value.
 
-| Unit | Zone | Pmax | EIA plant | EIA-923 rate | Curve's mean before | Divisor | Rate at Pmax, before | after |
-|---|---|---|---|---|---|---|---|---|
-| Bethlehem Energy Center | F | 618 | 2539 | 7.00 | 10.42 | 1.49 | 10.20 | 6.84 |
-| Brooklyn Navy Yard | J | 240 | 54914 | 9.61 | 11.42 | 1.19 | 11.28 | 9.48 |
-| Lockport | A | 153 | 54041 | 9.25 | 12.68 | 1.37 | 12.74 | 9.30 |
-| Flynn | K | 111 | 7314 | 8.30 | 12.74 | 1.54 | 11.67 | 7.58 |
-| Carr St.-E. Syr | C | 82 | 50978 | 8.71 | 12.31 | 1.41 | 11.48 | 8.14 |
-| Fortistar - N.Tonawanda | A | 51 | 54131 | 8.61 | 12.09 | 1.40 | 11.14 | 7.96 |
-| Batavia | B | 43 | 54593 | 9.56 | 12.50 | 1.31 | 11.73 | 8.96 |
-| Sterling | E | 43 | 50744 | 9.70 | 11.61 | 1.20 | 11.06 | 9.22 |
+| Unit | Zone | EIA plant | Pmax before | Pmax after | EIA-923 rate | Curve's mean before | Divisor | Rate at Pmax before | Rate at Pmax after |
+|---|---|---|---|---|---|---|---|---|---|
+| Bethlehem Energy Center | F | 2539 | 618 | 893.1 | 7.00 | 10.42 | 1.49 | 10.20 | 6.84 |
+| Brooklyn Navy Yard | J | 54914 | 240 | 322 | 9.61 | 11.42 | 1.19 | 11.28 | 9.48 |
+| Lockport | A | 54041 | 153 | 221.3 | 9.25 | 12.68 | 1.37 | 12.74 | 9.30 |
+| Flynn | K | 7314 | 111 | 164 | 8.30 | 12.74 | 1.54 | 11.67 | 7.58 |
+| Carr St.-E. Syr | C | 50978 | 82 | 122.6 | 8.71 | 12.31 | 1.41 | 11.48 | 8.14 |
+| Fortistar - N.Tonawanda | A | 54131 | 51 | 65.7 | 8.61 | 12.09 | 1.40 | 11.14 | 7.96 |
+| Batavia | B | 54593 | 43 | 66.2 | 9.56 | 12.50 | 1.31 | 11.73 | 8.96 |
+| Sterling | E | 50744 | 43 | 64.2 | 9.70 | 11.61 | 1.20 | 11.06 | 9.22 |
 
 At Carr Street, EIA-923 has 10% less fuel than the hourly records, and at Sterling 13% more. The divisors follow EIA-923
 for both fuel and output. Net generation alone is 1.23 and 1.31 times the recorded gross output there.
 
 **Output counted twice.** The records give Astoria 3 and 5 (zone J, listed with oil as the main fuel) twice their real
-output: 756 and 776 MW at most, for units of 373 and 384 MW. With their output halved, the plant's net generation is
-0.92 times gross. Their curves are divided by 0.5. `gas.jl` retires every oil unit, so this changes no fleet.
+output: 756 and 776 MW at most, for units with winter capacities of 373 and 384 MW. With their output halved, the
+plant's net generation is 0.92 times gross. Their curves are divided by 0.5, and their `Pmax` goes to 376 and 387 MW.
+`gas.jl` retires every oil unit, so this changes no fleet.
 
-The rate at Pmax is `HeatRateLM_1 + HeatRateLM_0 / Pmax`, the
-rate at which ACORN's `full_load_dispatch` prices a unit. The divisor applies to all five coefficients (`HeatRateLM_1`,
-`HeatRateLM_0`, `HeatRateQM_2`, `HeatRateQM_1` and `HeatRateQM_0`). `Pmax` is not corrected: it is the highest recorded
-output, below the eight combined cycles' capability and twice Astoria 3's and 5's. The no-load terms are divided too, so
-that the rate at each fraction of `Pmax` is right with `Pmax` uncorrected; if `Pmax` is corrected later, `HeatRateLM_0`
-should go back to its original value. The combined cycles' corrected rates
-are net. The other fitted rates are gross: at seven other combined-cycle plants the curves average 3 to 9% below the
-EIA-923 rate. All of a cogeneration plant's fuel counts toward its electricity, as in the other units' curves.
+**Capacity.** `Pmax` is the nameplate capacity on Form EIA-860 for 2019, summed over the plant's combined-cycle
+generators (over the unit itself for Astoria 3 and 5), because ACORN takes `Pmax` as nameplate capacity. The original
+`Pmax` of other combined cycles is mostly close to nameplate: at the 24 plants with a fitted curve it is 0.80 to 1.21
+times nameplate, with a median of 0.99. The median ratio is also 0.99 to winter capacity, and 1.14 to summer capacity.
+Summer capacity is well below nameplate at some of the corrected plants: 815 MW at Bethlehem and 250 MW at Brooklyn Navy
+Yard. `Pmin` and the four ramp limits are multiplied by the same ratio as `Pmax`.
+
+The rate at Pmax is `HeatRateLM_1 + HeatRateLM_0 / Pmax`, the rate at which ACORN's `full_load_dispatch` prices a unit.
+The curves are scaled so that the heat rate at each fraction of `Pmax` is the original curve's rate divided by the
+divisor. With `d` the divisor and `m` the new `Pmax` over the old, `HeatRateLM_1` and `HeatRateQM_1` are divided by `d`,
+`HeatRateLM_0` and `HeatRateQM_0` are multiplied by `m / d`, and `HeatRateQM_2` is divided by `m * d`.
+
+The combined cycles' corrected rates are net. The other fitted rates are gross: at seven other combined-cycle plants the
+curves average 3 to 9% below the EIA-923 rate. All of a cogeneration plant's fuel counts toward its electricity, as in
+the other units' curves.
 
 Sources: annual fuel use and net generation from Form EIA-923, 2018 to 2021 (2018 to 2020 for Brooklyn Navy Yard), in
 the U.S. Energy Information Administration's bulk electricity file (https://api.eia.gov/bulk/ELEC.zip, read on December
 22, 2026; series `ELEC.PLANT.CONS_TOT_BTU.<plant>-ALL-ALL.A` and `ELEC.PLANT.GEN.<plant>-ALL-ALL.A`; public domain).
-Hourly records from NYgrid's `Data/thermalGenHourly_<year>.csv` (commit 47698b6), 2018 to 2021. Unit capability from
-NYISO's 2019 Gold Book.
+Capacities from Form EIA-860 for 2019 (`3_1_Generator_Y2019.xlsx`, sheet Operable;
+https://www.eia.gov/electricity/data/eia860/; public domain). Hourly records from NYgrid's
+`Data/thermalGenHourly_<year>.csv` (commit 47698b6), 2018 to 2021.
 
 **Checked and left as they are.** The low `HeatRateLM_1` of Astoria CC 1 and 2 (5.1) and Astoria East Energy CC1 and CC2
 (5.8 and 5.5) is the curve's slope, not a mean heat rate. Over the hours each unit ran, its curve averages 6.9 to 7.1.
