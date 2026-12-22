@@ -46,6 +46,11 @@ Python version's tie map, which caps HTP and Linden VFT at 0 and splits the PJM_
 Ramapo's included, and with `--genx-first-day 2001-01-01`, since the Python version dated GenX's days on a 365-day
 year; GenX's year is 2012, the default.
 
+Both checks also build with `--fleet test/parity/existing_thermal_fleet_python.csv`, the fleet table as the Python version had
+it. The package's own table has corrected heat rates for ten units (`src/data/README.md`), so a build without the option
+gives those units different heat rates from the Python version's. `test/test_gas.jl` checks the package's table against the Python version's, and the
+corrected combined cycles against their EIA-923 heat rates.
+
 Two files depart from the Python version on purpose. `thermal_config.csv` keeps the fleet's fitted no-load terms
 (`HeatRateLM_0`), which the Python version set to 0, and `nuclear_config.csv` has `COST_1`, `floor_practice` and
 `floor_engineering` columns, which the Python version did not write. The parity manifest and the copies in

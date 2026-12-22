@@ -13,6 +13,8 @@ include(joinpath(@__DIR__, "parity", "parity.jl"))
         mkpath(joinpath(outputs, case))
         # the Python package dated GenX's days on a 365-day year, as a first day in 2001 does
         command == "ties" && (args = [args; "--genx-first-day"; "2001-01-01"])
+        # the Python package's fleet, before the heat rates of ten units were corrected (src/data/README.md)
+        command in ("build", "gas") && (args = [args; "--fleet"; PYTHON_FLEET])
         redirect_stdout(() -> G.run_command([command; args]), devnull)
     end
     want = readlines(joinpath(@__DIR__, "parity", "python", "manifest.txt"))

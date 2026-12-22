@@ -85,6 +85,8 @@ function cli_settings(; testing::Bool=false)
         "--out"
             required = true
             help = "run directory to write"
+        "--fleet"
+            help = "existing fleet (default: the package's src/data/existing_thermal_fleet.csv)"
         "--fuel-prices"
             help = "ACORN's weekly fuel prices, for the gas units' COST_1"
         "--case"
@@ -349,8 +351,9 @@ function run_command(args::AbstractVector{<:AbstractString}; testing::Bool=false
         rate = a["hydrogen-heat-rate"] == "plant" ? "plant" : parse(Float64, a["hydrogen-heat-rate"])
         build_run(a["genx"], a["run"], a["out"]; cpa_path=a["cpa"], case_id=a["case-id"], iteration=a["iteration"],
                   mga=a["mga"], gas_scale=a["gas-scale"], gas_method=a["gas-method"], seed=a["seed"],
-                  fuel_prices=a["fuel-prices"], pre_retire=a["pre-retire"], split_combined=a["split-combined"],
-                  hydrogen_heat_rate=rate, hydrogen_fuel_price=a["hydrogen-fuel-price"],
+                  fleet_path=a["fleet"], fuel_prices=a["fuel-prices"], pre_retire=a["pre-retire"],
+                  split_combined=a["split-combined"], hydrogen_heat_rate=rate,
+                  hydrogen_fuel_price=a["hydrogen-fuel-price"],
                   nuclear_bus=Dict(key_value(x, v -> parse(Int, v)) for x in a["nuclear-bus"]),
                   nuclear_units=a["nuclear-units"], nuclear_unit_sizes=a["nuclear-unit-sizes"],
                   within_zone=a["within-zone"], transmission=a["transmission"], network=a["network"],
