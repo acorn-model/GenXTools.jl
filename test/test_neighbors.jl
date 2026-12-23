@@ -33,14 +33,14 @@ const NB_MIN = [("NENG_Rest_naturalgas_hframe_cc_moderate_0", 1, 400.0, 0.0), ("
 const NB_MAX = [("NENG_Rest_naturalgas_hframe_cc_moderate_0", 1, 1500.0, 0.0), ("IESO_Nuclear_1", 13, 1000.0, 0.0)]
 const NB_SCALING = Dict("base" => 1.0, "res" => 0.5, "com" => 2.0, "ev" => 3.0)
 
-# The columns neighbors.py wrote, in its order.
+# The columns neighbors.py wrote, in its order, then the ratings.
 const NB_COLUMNS = Dict(
     "loads.csv" => ["region", "bus_id", "share"],
     "thermal_config.csv" => ["Name", "PTID", "zone", "UnitType", "FuelType", "Latitude", "Longitude", "Pmax", "Pmin",
                              "maxRampAgc", "maxRamp10", "maxRamp30", "maxRamp60", "HeatRateLM_1", "HeatRateLM_0",
                              "HeatRateLM_R2", "HeatRateQM_2", "HeatRateQM_1", "HeatRateQM_0", "HeatRateQM_R2",
                              "useQM", "fid", "bus_id", "HubDist", "starttime", "heat_rate", "COST_1", "region",
-                             "fuel_price_column", "floor_practice", "floor_engineering"],
+                             "fuel_price_column", "floor_practice", "floor_engineering", "summer_mw", "winter_mw"],
     "renewable_config.csv" => ["Name", "bus_id", "zone", "latitude", "longitude", "Pmax", "region", "kind",
                                "technology"],
     "hydro_config.csv" => ["plant", "latitude", "longitude", "zone", "bus_id", "Name", "Pmax", "is_small", "region"],

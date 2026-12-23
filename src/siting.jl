@@ -385,7 +385,7 @@ function hydrogen(capacity::AbstractDataFrame, buses::AbstractDataFrame, gas_fle
     h = capacity[(capacity.cls .== "hydrogen") .& (capacity.EndCap .> MIN_MW), :]
     h = h[sortperm(collect(zip(h.genx_zone, h.technology)); alg=Base.Sort.DEFAULT_STABLE), :]
     rows = DataFrame(bus_id=Int[], name=String[], pmax=Float64[], zone=String[], type=String[], pmin=Float64[],
-                     hydrogen_heat_rate=Float64[], hydrogen_fuel_price=Float64[])
+                     hydrogen_heat_rate=Float64[], hydrogen_fuel_price=Float64[], summer_ratio=Float64[])
     report = DataFrame(pool=String[], technology=String[], hydrogen_mw=Float64[], sited_at=String[],
                        plants=String[], plant_mw=Float64[], plant_heat_rate=Float64[])
     for r in eachrow(h)
@@ -397,6 +397,7 @@ function hydrogen(capacity::AbstractDataFrame, buses::AbstractDataFrame, gas_fle
             matched = here ? "sampled gas units" : "sampled gas units elsewhere in NY"
         end
         plant_rate = np_average(plants.heat_rate, plants.Pmax)
+        summer = summer_ratio("NY", hydrogen_unit_type(r.technology))
         if within_zone == "load"
             how = "bus load; heat rate of $matched"
             sites = [(s.bus_id, s.zone, s.share, plant_rate) for s in eachrow(split_by_bus_load(r.genx_zone, buses))]
@@ -412,19 +413,20 @@ function hydrogen(capacity::AbstractDataFrame, buses::AbstractDataFrame, gas_fle
         end
         for (bus, z, share, hr) in sites
             push!(rows, (bus, "Hydrogen_$(z)_$(bus)", r.EndCap * share, z, "hydrogen", 0.0,
-                         heat_rate == "plant" ? hr : Float64(heat_rate), Float64(fuel_price)))
+                         heat_rate == "plant" ? hr : Float64(heat_rate), Float64(fuel_price), summer))
         end
         push!(report, (r.genx_zone, r.technology, r.EndCap, how, join(plants.Name, "; "), np_sum(plants.Pmax),
                        plant_rate))
     end
-    nrow(rows) == 0 && return rows, report
-    # technologies sharing a bus become one unit, with the capacity-weighted heat rate
+    nrow(rows) == 0 && return add_ratings!(select!(rows, Not(:summer_ratio)), "pmax", Float64[]), report
+    # technologies sharing a bus become one unit, with the capacity-weighted heat rate and summer rating
     keys_ = collect(zip(rows.bus_id, rows.name, rows.zone, rows.type, rows.pmin, rows.hydrogen_fuel_price))
-    groups, (pmax, w) = group_sum(keys_, rows.pmax, rows.pmax .* rows.hydrogen_heat_rate)
+    groups, (pmax, w, summer_mw) = group_sum(keys_, rows.pmax, rows.pmax .* rows.hydrogen_heat_rate,
+                                             rows.pmax .* rows.summer_ratio)
     units = DataFrame(bus_id=[g[1] for g in groups], name=[g[2] for g in groups], pmax=pmax,
                       zone=[g[3] for g in groups], type=[g[4] for g in groups], pmin=[g[5] for g in groups],
                       hydrogen_heat_rate=w ./ pmax, hydrogen_fuel_price=[g[6] for g in groups])
-    return units, report
+    return add_ratings!(units, "pmax", summer_mw ./ pmax), report
 end
 
 """Rows that spread one GenX resource over its pool's buses in proportion to the reference run's capacity there (or

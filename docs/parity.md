@@ -59,6 +59,11 @@ those columns, and `genx_lc.sh` reports `config/gen/thermal_config.csv` and `con
 different. The fixture's GenX case has the `resources/Thermal.csv` and `system/Fuels_data.csv` that `build` reads for
 the nuclear costs.
 
+`build` also writes some things that the Python version did not: the columns `summer_mw` and `winter_mw`, the last two
+of `thermal_config.csv`, `nuclear_config.csv` and `hydrogen_config.csv`, and the file `rating_temperatures.csv`.
+`test/test_parity.jl` removes them before it compares the files, and `test/test_ratings.jl` tests them. `genx_lc.sh`
+does not remove them, so it also reports `hydrogen_config.csv` as different and `rating_temperatures.csv` as extra.
+
 Gas retirement, gas duplication and nuclear retirement differ from the Python version's (`docs/design.md`, "Rules added
 while implementing"). A gas or nuclear unit is retired, or a drawn gas unit copied, only if that brings its pool closer
 to GenX's capacity; the Python version retired units until the excess was covered and copied drawn units until the

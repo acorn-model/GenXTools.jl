@@ -5,6 +5,19 @@
 include(joinpath(@__DIR__, "parity", "fixture.jl"))
 include(joinpath(@__DIR__, "parity", "parity.jl"))
 
+"""Drop what the Python package didn't write: the ratings, the last two columns of the thermal, nuclear and hydrogen
+tables, and rating_temperatures.csv. test_ratings.jl tests them."""
+function drop_ratings(outputs)
+    for (dir, _, files) in walkdir(outputs), f in files
+        path = joinpath(dir, f)
+        f == "rating_temperatures.csv" && (rm(path); continue)
+        islink(path) || !endswith(f, ".csv") && continue
+        lines = readlines(path)
+        endswith(first(lines), ",summer_mw,winter_mw") || continue
+        write(path, join([join(split(l, ',')[1:(end - 2)], ',') * "\n" for l in lines]))
+    end
+end
+
 @testset "parity with the Python package" begin
     root = scratch()
     inputs, outputs = joinpath(root, "inputs"), joinpath(root, "outputs")
@@ -17,6 +30,7 @@ include(joinpath(@__DIR__, "parity", "parity.jl"))
         command in ("build", "gas") && (args = [args; "--fleet"; PYTHON_FLEET])
         redirect_stdout(() -> G.run_command([command; args]), devnull)
     end
+    drop_ratings(outputs)
     want = readlines(joinpath(@__DIR__, "parity", "python", "manifest.txt"))
     have = Parity.manifest(outputs, inputs)
     @test Set(first.(split.(have))) == Set(first.(split.(want)))

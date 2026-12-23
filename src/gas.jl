@@ -329,7 +329,7 @@ function build_gas(genx::AbstractString, out::AbstractString; scale::Real=1.0, m
     gas = fleet[fleet.FuelType .== "Natural Gas", :]
     retired = gas[.!in(Set(kept.Name)).(gas.Name),
                   ["Name", "PTID", "zone", "bus_id", "Pmax", "heat_rate", "in_service", "COST_1"]]
-    kept = kept[:, ACORN_COLUMNS]
+    kept = add_ratings!(kept[:, ACORN_COLUMNS], "Pmax", summer_ratio.("NY", kept.UnitType))
     stem = splitext(out)[1]
     write_table(out, kept)
     write_table(stem * "_matching.csv", report; float_format="%.1f")
