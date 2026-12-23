@@ -64,6 +64,17 @@ Reference data for the package's functions (files in `src/`).
   ACORN's `runs/test_run/config/gen/nuclear_config.csv` has them (commit f1d2d07 of acorn-model/ACORN.jl),
   with each unit's PTID added from `goldbook_2026_in_service.csv`. `siting.jl` retires them oldest first, by their
   in-service dates in that file.
+- `seasonal_ratings.csv`: the summed net summer and winter capacity (MW) of the thermal generators on Form EIA-860's
+  Operable sheet for 2024, by region (balancing authority NYIS, ISNE or PJM) and unit type, with the number of
+  generators (https://www.eia.gov/electricity/data/eia860/; public domain). ny-energy-transition's
+  `workflow/ratings/seasonal_ratings.jl` writes it. `ratings.jl` gives each unit its summer rating from the ratio of
+  the two.
+- `rating_temperatures.csv`: the temperatures (°C) at which summer and winter ratings hold in New York's zones and the
+  four neighbor regions: the mean temperature at the hour of the grid operator's summer and winter peaks, for the
+  summers of 2021 to 2024 and the winters that start in those years. ny-energy-transition's
+  `workflow/ratings/rating_temperatures.jl` writes it from hourly demand (EIA-930 for NYISO, ISO-NE and PJM; IESO's
+  hourly demand reports for Ontario) and population-weighted temperatures from ERA5 (Copernicus Climate Change Service,
+  CC BY 4.0, https://doi.org/10.24381/cds.adbb2d47; modified). `build` copies it to the run's config/gen/.
 - `eia860_nuclear_units_2019.csv`: the 96 nuclear generators, one per reactor, that EIA's Form EIA-860 for 2019 lists as
   operating (`3_1_Generator_Y2019.xlsx`, sheet Operable, Technology "Nuclear", Status "OP";
   https://www.eia.gov/electricity/data/eia860/), with each reactor's plant, state, generator ID (`unit`), summer
@@ -172,11 +183,12 @@ plant's net generation is 0.92 times gross. Their curves are divided by 0.5, and
 `gas.jl` retires every oil unit, so this changes no fleet.
 
 **Capacity.** `Pmax` is the nameplate capacity on Form EIA-860 for 2019, summed over the plant's combined-cycle
-generators (over the unit itself for Astoria 3 and 5), because ACORN takes `Pmax` as nameplate capacity. The original
-`Pmax` of other combined cycles is mostly close to nameplate: at the 24 plants with a fitted curve it is 0.80 to 1.21
-times nameplate, with a median of 0.99. The median ratio is also 0.99 to winter capacity, and 1.14 to summer capacity.
-Summer capacity is well below nameplate at some of the corrected plants: 815 MW at Bethlehem and 250 MW at Brooklyn Navy
-Yard. `Pmin` and the four ramp limits are multiplied by the same ratio as `Pmax`.
+generators (over the unit itself for Astoria 3 and 5). `ratings.jl` uses it as the winter rating. Nameplate is within 5%
+of winter capacity at seven of the ten units, but 9% above it at Brooklyn Navy Yard, 12% at Batavia and 17% at Carr
+Street. The original `Pmax` of other combined cycles is mostly close to nameplate: at the 24 plants with a fitted curve
+it is 0.80 to 1.21 times nameplate, with a median of 0.99. The median ratio is also 0.99 to winter capacity, and 1.14 to
+summer capacity. Summer capacity is well below nameplate at some of the corrected plants: 815 MW at Bethlehem and 250 MW
+at Brooklyn Navy Yard. `Pmin` and the four ramp limits are multiplied by the same ratio as `Pmax`.
 
 The rate at Pmax is `HeatRateLM_1 + HeatRateLM_0 / Pmax`, the rate at which ACORN's `full_load_dispatch` prices a unit.
 The curves are scaled so that the heat rate at each fraction of `Pmax` is the original curve's rate divided by the

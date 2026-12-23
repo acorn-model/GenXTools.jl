@@ -110,6 +110,7 @@ function build_run(genx::AbstractString, run::AbstractString, out::AbstractStrin
     ny_floors = nuclear_floors("NY", np_sum(nuclear_rows.Pmax))
     nuclear_rows.floor_practice = fill(ny_floors.practice, nrow(nuclear_rows))
     nuclear_rows.floor_engineering = fill(ny_floors.engineering, nrow(nuclear_rows))
+    add_ratings!(nuclear_rows, "Pmax", fill(summer_ratio("NY", "Nuclear"), nrow(nuclear_rows)))
     hydrogen_units, hydrogen_report = hydrogen(cap, buses, fleet, retired; heat_rate=hydrogen_heat_rate,
                                                fuel_price=hydrogen_fuel_price, seed, within_zone)
     pumped = pumped_hydro(cap, buses)
@@ -134,6 +135,7 @@ function build_run(genx::AbstractString, run::AbstractString, out::AbstractStrin
                        "solar_upv_config.csv" => upv[:, unit_cols]]
         write_table(joinpath(gen, name), df)
     end
+    cp(default_rating_temperatures(), joinpath(gen, "rating_temperatures.csv"); force=true)
     write_table(joinpath(gen, "nuclear_report.csv"), nuclear_report; float_format="%.1f")
     unit_sizes === nothing || write_table(joinpath(gen, "nuclear_drawn_units.csv"), nuclear_drawn; float_format="%.1f")
     write_table(joinpath(gen, "hydrogen_report.csv"), hydrogen_report; float_format="%.2f")

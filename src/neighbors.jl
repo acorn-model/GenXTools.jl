@@ -84,7 +84,7 @@ const MERGED_UNIT_TYPE = Dict(("Natural Gas", "Steam Turbine") => "Combustion Tu
 merged_unit_type(fuel, unit_type) = get(MERGED_UNIT_TYPE, (String(fuel), String(unit_type)), String(unit_type))
 """Thermal columns that `merge_thermal` sums (capacity and ramps) and averages weighted by Pmax (heat rates and
 costs); it takes every other column from the group's first unit."""
-const MERGED_SUM = ("Pmax", "Pmin", "maxRampAgc", "maxRamp10", "maxRamp30", "maxRamp60")
+const MERGED_SUM = ("Pmax", "summer_mw", "winter_mw", "Pmin", "maxRampAgc", "maxRamp10", "maxRamp30", "maxRamp60")
 const MERGED_MEAN = ("HeatRateLM_1", "HeatRateLM_0", "HeatRateLM_R2", "HeatRateQM_2", "HeatRateQM_1", "HeatRateQM_0",
                      "HeatRateQM_R2", "heat_rate", "COST_1")
 
@@ -142,7 +142,8 @@ function thermal_row(name, region, zone, bus, lat, lon, unit, fuel, P, rate, cos
             HeatRateLM_R2=0.0, HeatRateQM_2=0.0, HeatRateQM_1=0.0, HeatRateQM_0=0.0, HeatRateQM_R2=0.0, useQM=0,
             fid=-1, bus_id=bus, HubDist=0.0, starttime="10m", heat_rate=rate, COST_1=cost, region=region,
             fuel_price_column=something(column, ""), floor_practice=floor === nothing ? missing : floor.practice,
-            floor_engineering=floor === nothing ? missing : floor.engineering)
+            floor_engineering=floor === nothing ? missing : floor.engineering,
+            summer_mw=P * summer_ratio(region, unit), winter_mw=P)
 end
 
 """

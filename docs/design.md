@@ -50,9 +50,10 @@ the `runs/*/construct_inputs.ipynb` notebooks), with these differences:
 
 | File (`config/gen/`) | Columns ACORN uses | GenX class |
 |---|---|---|
-| `thermal_config.csv` | Name, bus_id, zone, FuelType, UnitType, Pmin, Pmax, maxRamp10, HeatRateLM_1, HeatRateLM_0 | natural_gas (`gas.py`) |
-| `nuclear_config.csv` | Name, bus_id, Pmin, Pmax, maxRamp10, COST_1 | nuclear |
-| `hydrogen_config.csv` | name, bus_id, zone, pmin, pmax, hydrogen_heat_rate, hydrogen_fuel_price | hydrogen |
+| `thermal_config.csv` | Name, bus_id, zone, FuelType, UnitType, Pmin, Pmax, maxRamp10, HeatRateLM_1, HeatRateLM_0, summer_mw, winter_mw | natural_gas (`gas.py`) |
+| `nuclear_config.csv` | Name, bus_id, Pmin, Pmax, maxRamp10, COST_1, summer_mw, winter_mw | nuclear |
+| `hydrogen_config.csv` | name, bus_id, zone, pmin, pmax, hydrogen_heat_rate, hydrogen_fuel_price, summer_mw, winter_mw | hydrogen |
+| `rating_temperatures.csv` | region, summer_c, winter_c: the temperatures at which the ratings hold | |
 | `pumped_config.csv` | name, bus_id, zone, power_mw, energy_mwh | pumped_hydro |
 | `storage_config.csv` | Name, bus_id, zone, EndCap, EndEnergyCap (efficiency fixed at 0.92) | battery |
 | `wind_config.csv`, `solar_upv_config.csv` | Name, bus_id, zone, Pmax (plus latitude, longitude for the series) | onshore_wind_*, offshore_wind, solar_* |
@@ -298,6 +299,18 @@ GenX left unchanged (StartCap = EndCap).
   units also take their GenX resource's heat rate. In Current_Policy_p3 that is about $11.04/MWh for existing nuclear
   and $11.43/MWh for new nuclear. ACORN had priced New York's nuclear at $1.10/MWh and neighbors.py the neighbors' at
   $9/MWh, neither with a source. Biomass keeps its fixed cost.
+- Summer and winter ratings, for ACORN's option `thermal_ratings`: every thermal unit, in New York and in the neighbor
+  regions, gets a winter rating (`winter_mw`) equal to its capacity. Its summer rating (`summer_mw`) is the winter
+  rating times the ratio of summer to winter capacity of the region's existing generators of its type
+  (`src/ratings.jl`, `seasonal_ratings.csv`).
+  - We take a unit's capacity as its winter rating because the study's GenX inputs appear to use EIA's winter
+    capacities. In the inputs_p3 base study, GenX's existing capacity of Long Island's gas steam units (2,359.8 MW) is
+    the sum of their winter capacities on Form EIA-860; their summer capacities sum to 2,349.4 MW. New York's existing
+    gas units take their `Pmax` from the fleet table, but `gas.jl` keeps units whose total matches GenX's capacity.
+  - New units and Ontario's units aren't in EIA's data. We assume that their GenX capacity is a winter rating too. New
+    units take the ratios of existing ones, and Ontario's units take New York's.
+  - GenX counts the same capacity in summer, so a run with `thermal_ratings` has less thermal capacity in hot hours
+    than GenX planned with.
 - Nuclear output floors: New York's nuclear units and the neighbors' get `floor_practice`,
   taken from how nuclear stations are run, and `floor_engineering`, set by reactor design, each a fraction of available
   capacity; ACORN's `output_floor` key chooses one. New York does not get a floor of 1.0: as more wind and solar come

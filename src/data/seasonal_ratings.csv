@@ -1,0 +1,16 @@
+region,unit_type,generators,summer_mw,winter_mw
+ISONE,Combined Cycle,100,12860.1,14149.3
+ISONE,Combustion Turbine,108,3329.0,3863.5
+ISONE,Internal Combustion,180,329.8,338.4
+ISONE,Nuclear,3,3354.2,3368.1
+ISONE,Steam Turbine,81,5726.5,5824.4
+NY,Combined Cycle,117,10831.5,12400.7
+NY,Combustion Turbine,139,4596.8,5371.1
+NY,Internal Combustion,448,507.4,508.4
+NY,Nuclear,4,3330.4,3354.6
+NY,Steam Turbine,55,11713.0,11747.3
+PJM,Combined Cycle,302,59615.5,63113.4
+PJM,Combustion Turbine,526,30023.5,34179.7
+PJM,Internal Combustion,1018,1407.2,1414.6
+PJM,Nuclear,32,33489.6,34552.1
+PJM,Steam Turbine,261,48384.2,48603.9
