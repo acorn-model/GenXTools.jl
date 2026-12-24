@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: "GenXTools.jl: ACORN runs from GenX portfolios for New York"
+message: If you use GenXTools.jl, please cite the release that you used.
+type: software
+license: MIT
+authors:
+  - family-names: Srikrishnan
+    given-names: Vivek
+    affiliation: Cornell University
+    orcid: "https://orcid.org/0000-0003-0049-3805"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25616528
+    description: All versions
+repository-code: "https://github.com/acorn-model/GenXTools.jl"
+abstract: >-
+  Julia package that turns a portfolio from the capacity-expansion model GenX into the inputs of a run of ACORN, an
+  hourly production-cost model of New York State's power grid. It places the portfolio's capacity at the network's
+  buses and writes the limits on trade with the neighboring power systems. For runs that model those systems, it also
+  writes their generators and load data.
+keywords:
+  - capacity expansion
+  - production-cost model
+  - power systems
+  - GenX
+  - New York
+  - Julia
