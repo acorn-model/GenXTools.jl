@@ -1,0 +1,36 @@
+# Run the tests on every pull request and on main, and send the lines of src/ and ext/ that they run to Codecov, which
+# identifies the repository through GitHub (use_oidc). The parity tests compare files byte for byte with outputs
+# recorded on macOS with Apple silicon, so the tests run there.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # for Codecov
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  julia:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: "1.12"
+      - uses: julia-actions/cache@v3
+      - run: julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test(; coverage=true)'
+      - uses: julia-actions/julia-processcoverage@v1
+        with:
+          directories: src,ext
+      - uses: codecov/codecov-action@v7
+        with:
+          files: lcov.info
+          use_oidc: true
