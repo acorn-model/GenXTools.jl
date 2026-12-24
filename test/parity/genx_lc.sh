@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Build the genx_lc run with GenXTools and compare every file with a build of the Python package genx_tools.
 #
-# The steps follow workflow/build_run.sh of the meta-repo, ny-energy-transition, without its htp975
-# sensitivity: build, then the load series and configs from NYLoadModel.jl, then series and ties, then the meta-repo's
-# runs/genx_lc/simulation.json. The Python build is made with the same steps by the Python package genx_tools
-# (src/genx_tools/ at commit 92ee7df) and passed in as <python run>; compare.jl then reports each file as identical
-# or not.
+# The steps are those of a full run: build, then the load series and configs from NYLoadModel.jl, then series and
+# ties, then the run's simulation.json, which is copied from <genx_lc simulation.json>. The Python build is made with
+# the same steps by this repository's last Python version (src/genx_tools/, which commit 5a3e20e removed) and passed in
+# as <python run>; compare.jl then reports each file as identical or not. genx_lc is the least-cost solution of the
+# GenX case.
 #
 # Usage: test/parity/genx_lc.sh <ACORN.jl checkout> <genx_lc simulation.json> <GenX case dir> <CPA table>
 #                               <load series dir> <python run> <out> [year]
 #   <ACORN.jl checkout>     reference run runs/test_run, fuel prices and the historical series
-#   <genx_lc simulation.json>  the meta-repo's runs/genx_lc/simulation.json
+#   <genx_lc simulation.json>  the options file to give the run
 #   <load series dir>       NYLoadModel.jl's series for the year (load_<component>_<year>.csv), with the matching
 #                           load_<component>_config.csv files in <load series dir>/../config
 #   <out>                   run directory to write; outside this repository

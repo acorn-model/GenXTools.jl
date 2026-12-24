@@ -54,7 +54,7 @@ Thermal technologies: (pattern found in the technology name, (UnitType, FuelType
 column, constant marginal cost COST_1 in \$/MWh)), tried in order. The columns "gas" and "coal" stand for the region's
 gas and coal columns (`fuel_column`), and `nothing` for none. Hydrogen and nuclear units have no heat rate, fuel price
 column or cost here (`nothing`); `build_neighbors` takes each one's heat rate from its GenX resource. A hydrogen unit's
-COST_1 is that heat rate times the GenX case's hydrogen price (`hydrogen_costs`; docs/design.md, "Neighbors' hydrogen"),
+COST_1 is that heat rate times the GenX case's hydrogen price (`hydrogen_costs`; docs/design/neighbors.md),
 and a nuclear unit's is GenX's fuel price times heat rate plus variable O&M, as for New York's (`nuclear_costs`). The
 other values are not GenX's: they are those of neighbors.py, the script `build_neighbors` ports (written for a set of
 test runs), which does not give their source.
@@ -565,7 +565,7 @@ demand also includes the regions' EV charging, so a run with these factors shoul
 GenX's hours are local standard time and ACORN's UTC. GenX's US zones follow 2012's calendar (29 February kept, 31
 December dropped) and ACORN's series follow 2019's, so matching rows moves the ends of each month by five hours and,
 from March on, by a day. Dating GenX's hours by 2012's calendar in local time instead would change a month's factor
-by 1.5% at most (docs/design.md). GenX's IESO demand (zone 13) follows neither calendar: its hourly profile lines up
+by 1.5% at most (docs/design/neighbors.md). GenX's IESO demand (zone 13) follows neither calendar: its hourly profile lines up
 with ACORN's IESO series five hours later, but its weekends fall where a year starting on a Saturday would put them,
 and its daily means follow the network's days of 2012 much less closely than the US zones' do. The factors still give
 ACORN's IESO load GenX's monthly energy, but GenX's IESO days do not correspond to 2012's.

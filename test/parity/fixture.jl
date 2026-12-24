@@ -1,4 +1,4 @@
-# A small synthetic GenX case, reference ACORN run and weather year, for the parity tests (docs/parity.md).
+# A small synthetic GenX case, reference ACORN run and weather year, for the parity tests (docs/design/parity.md).
 #
 # Every value is an integer or a short decimal computed with integer arithmetic, so the files are the same bytes on
 # every platform and Julia version. The Python package's outputs from these inputs are recorded in

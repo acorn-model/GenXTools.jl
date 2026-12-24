@@ -179,7 +179,7 @@ GenX lines the flow on those lines in that hour:
 where f is the mapped GenX flow into New York (MW). The map is src/data/genx_tie_map.csv, one row per Source: either
 GenX lines whose flows are summed and this Source's share of the sum, or fixed import and export limits for every
 hour, for a tie that GenX's network lacks (in the default map, the HTP, Linden VFT and Ramapo ties;
-docs/design.md, "PJM ties"). `fixed` (a Dict Source => MW) gives a Source one cap in both directions in every hour,
+docs/design/transmission.md). `fixed` (a Dict Source => MW) gives a Source one cap in both directions in every hour,
 in place of GenX's flows or the map's fixed limits, for sensitivity runs.
 
 Load used for matching. GenX's Demand_data is New York net load (distributed PV is netted out). The ACORN load is built
