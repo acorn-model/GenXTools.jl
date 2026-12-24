@@ -8,7 +8,7 @@ const ACORN_COLUMNS = ["Name", "PTID", "zone", "UnitType", "FuelType", "Latitude
 const METHODS = ("oldest_first", "highest_cost_first", "lowest_cost_first", "largest_first", "smallest_first",
                  "random")
 
-"""nygrid2sienna's mapping from NYISO zone to gas-price column (ACORN's parsing_utils.jl `_fuel_price_column`)."""
+"""The gas-price column of each NYISO zone, as in ACORN's `_fuel_price_column` (`parsing_utils.jl`)."""
 function gas_price_column(zone::AbstractString)
     zone in ("F", "G", "H", "I") && return "NG_F2I"
     return get(Dict("J" => "NG_J", "K" => "NG_K"), zone, "NG_A2E")
@@ -17,11 +17,11 @@ end
 """
     read_fleet(path=nothing; fuel_prices=nothing)
 
-The existing thermal fleet (default: the package's src/data/existing_thermal_fleet.csv), with zone and bus_id columns,
-unique names (a duplicated name gets _<PTID>), heat_rate = HeatRateLM_1, and COST_1 (\$/MWh) = HeatRateLM_1 x the mean
-weekly gas price of the unit's zone in `fuel_prices` (NaN for units on other fuels), or the heat rate without
-`fuel_prices`. HeatRateLM_0, the no-load term of the fitted heat-rate curve (MMBtu/h), is kept as the table gives it;
-38 of the default fleet's 227 are negative.
+The existing thermal fleet (default: the package's `src/data/existing_thermal_fleet.csv`), with zone and `bus_id`
+columns, unique names (a duplicated name gets `_<PTID>`), `heat_rate` = `HeatRateLM_1`, and `COST_1` (\\\$/MWh) =
+`HeatRateLM_1` x the mean weekly gas price of the unit's zone in `fuel_prices` (NaN for units on other fuels), or the
+heat rate without `fuel_prices`. `HeatRateLM_0`, the no-load term of the fitted heat-rate curve (MMBtu/h), is kept as
+the table gives it; 38 of the default fleet's 227 are negative.
 """
 function read_fleet(path=nothing; fuel_prices=nothing)
     f = read_table(something(path, joinpath(DATA, "existing_thermal_fleet.csv")); types=Dict("Zone" => String))
@@ -86,7 +86,7 @@ end
 """
     add_in_service(fleet; dates_path=nothing, aliases_path=nothing)
 
-A copy of `fleet` with each unit's in-service date (column in_service) from the 2026 Gold Book, or `missing` where
+A copy of `fleet` with each unit's in-service date (column `in_service`) from the 2026 Gold Book, or `missing` where
 neither the unit's PTID nor its alias is in the table. Where one PTID covers units with different dates, the unit
 takes the date of the Gold Book unit whose name is most similar (difflib's ratio, the first on ties).
 """
@@ -120,7 +120,7 @@ function genx_gas_targets(genx::AbstractString; scale::Real=1.0, case_id=nothing
     return Dict(z => scale * mw for (z, mw) in capacity_by_zone(cap, "natural_gas"))
 end
 
-"""acorn-julia's split_combined_zones: share a combined zone's target by existing gas capacity."""
+"""Share the target of a GenX zone that covers several NYISO zones between them, by existing gas capacity."""
 function split_combined_zones(targets::AbstractDict, fleet::AbstractDataFrame)
     gas = fleet[fleet.FuelType .== "Natural Gas", :]
     existing_by_zone = group_sum_dict(gas.zone, gas.Pmax)
@@ -159,8 +159,7 @@ end
 The kept and duplicated gas units, and a report with one row per pool. `targets` maps each pool to its target gas
 capacity (MW); `pools` maps a pool to its NYISO zones (default POOLS, GenX's NY zones). Units are retired and
 duplicated within a pool, whichever of its zones they are in. The random draws (duplication, and `method="random"`)
-are numpy's `default_rng(seed)` draws (NPRandom), so they pick the units that the Python version picked until a pool
-first draws a different number of times (see duplication below).
+are numpy's `default_rng(seed)` draws (NPRandom), so the same seed gives the same units.
 
 In a pool with more gas capacity than its target, whole units are retired, never part of one, in the order of
 `retirement_order`. The gap is the capacity still to retire: the pool's capacity minus the target, less the Pmax of
@@ -168,8 +167,7 @@ the units retired so far. Each unit in turn is retired if its Pmax is less than 
 it leaves the pool closer to the target (Pmax is positive), and kept otherwise. A unit of exactly twice the gap is
 kept, since retiring it would leave the pool no closer and a later unit may still close the gap. Retirement stops when
 the gap is within `tolerance` of zero or below zero (the last unit retired overshot the target), or when no units are
-left. The Python version retired units in order until the gap was closed, so the last unit retired could take the pool
-below its target by up to that unit's size.
+left.
 
 Unless it stops within `tolerance` of the target, the rule ends at least as close to the target as retiring the first
 k units of the order would, for any k. Every retirement brings the pool closer to the target. Until the rule first
@@ -189,16 +187,8 @@ zero or below zero, or when no unit of the pool can be copied. The loop ends wit
 the shortfall by at least the pool's smallest unit above 0 MW, and while copying goes on, at least one of the pool's n
 units can be copied, so each draw has probability at least 1/n of being one.
 
-The Python version copied drawn units until the shortfall was covered, so the last copy could take the pool above its
-target by up to that unit's size. Given the same draws, the rule ends within `tolerance` of the target or no farther
-from it than the Python version did. Every unit the Python version drew before the one that took it to or past the
-target is less than twice the shortfall left, so the rule copies those units too, unless it stops within `tolerance`
-first. If copying that last unit brings the pool closer, the rule copies it and ends where the Python version did.
-Otherwise the unit is at least twice the shortfall, so the Python version ended at least as far above the target as
-the pool then is below it; the rule skips the unit, or stops if no unit can help, and its later copies only bring the
-pool closer. The draws are the Python version's until a pool first draws a different number of times: more where the
-rule skips a drawn unit, fewer where it stops before the Python version's last draw. After that, draws come from other
-places in numpy's stream, so the pools after it (in sorted order) can draw other units.
+The pools draw from one stream of random numbers, in sorted order. A change to one pool's target can therefore change
+the units that later pools copy.
 """
 function match_gas(fleet::AbstractDataFrame, targets::AbstractDict; method::AbstractString="oldest_first",
                    seed::Integer=0, tolerance::Real=0.01, pools=nothing)
@@ -252,8 +242,7 @@ function match_gas(fleet::AbstractDataFrame, targets::AbstractDict; method::Abst
     return vcat(kept...), report
 end
 
-"""The retired units sorted by zone and then in-service date, with undated units first (as the Python version writes
-them)."""
+"""The retired units sorted by zone and then in-service date, with undated units first."""
 function sort_by_zone_and_date(df::AbstractDataFrame)
     key(i) = (df.zone[i], ismissing(df.in_service[i]) ? (0, Date(0)) : (1, df.in_service[i]))
     return df[sort(1:nrow(df); by=key, alg=Base.Sort.DEFAULT_STABLE), :]
@@ -262,54 +251,42 @@ end
 """
     build_gas(genx, out; scale=1.0, method="oldest_first", seed=0, fleet_path=nothing, fuel_prices=nothing,
               pre_retire=nothing, split_combined=false, case_id=nothing, iteration=nothing, mga=nothing)
+        -> (kept, report, retired)
 
-Write an ACORN run's thermal_config.csv: the existing NY gas units, retired or duplicated within each GenX zone until
-its gas capacity matches a GenX solution.
+Write the table of gas units of an ACORN run, `thermal_config.csv`, matched to GenX's gas capacity.
 
-Based on acorn-julia `src/python/prepare_inputs.py` (`match_ng_capacity`, `split_combined_zones`,
-`retire_generators`, `duplicate_generators`), applied to the existing NY thermal fleet from nygrid2sienna:
-  1. Target gas capacity per GenX zone = sum of EndCap over the zone's natural_gas resources (CLASSES), times `scale`.
-  2. Each of GenX's eight NY zones names a pool of NYISO zones: C&E covers C and E, G-I covers G, H and I, and each of
-     the other six covers one zone. Units are retired or duplicated within a pool, whichever of its zones they are in.
-     With `split_combined`, the C&E and G-I targets are split in proportion to each zone's existing gas capacity and
-     each NYISO zone is its own pool, as in acorn-julia.
-  3. In a pool with more gas capacity than its target, whole units are retired in order (by default oldest first),
-     each only if retiring it brings the pool's gas capacity closer to the target, so a large unit can stay while
-     units after it in the order are retired (the rule is in `match_gas`'s docstring). acorn-julia retires units until
-     the retired capacity reaches the excess, so the last unit it retires can take the pool below its target by up to
-     that unit's size. In a pool with less gas capacity than its target, units of the pool are drawn at random, with
-     replacement, and a drawn unit is copied (named <Name>_DUP_<n>) only if copying it brings the pool's gas capacity
-     closer to the target. acorn-julia copies drawn units until the shortfall is covered. A pool with no gas units
-     gets none (no_units_to_duplicate in the report).
-  4. Units on other fuels (fuel oil, kerosene, coal) are all retired, as in acorn-julia; the least-cost solution of
-     GenX's inputs_p3 base study has none of these in NY.
-`scale` multiplies the GenX targets: 1 matches GenX's gas capacity, 0 retires every gas unit, and values in between
-keep about that fraction of it.
+It starts from New York's existing thermal units. In each GenX zone, whole gas units are retired or copied, each only if
+that brings the zone's capacity closer to GenX's ([`GenXTools.match_gas`](@ref)). All units that burn oil, kerosene or
+coal are left out.
 
-In-service dates come from NYISO's 2026 Gold Book (src/data/goldbook_2026_in_service.csv, written by `goldbook`). A unit
-is matched to the Gold Book by PTID. Where one PTID covers units with different dates, it takes the date of the Gold
-Book unit with the most similar name. Plants that the 2026 Gold Book lists under other PTIDs are matched through
-src/data/goldbook_ptid_aliases.csv. A unit whose PTID is in neither table gets no date and counts as the oldest. In the
-default fleet these are four gas units, all in nygrid2sienna's list of units unavailable in its 2040 cases (see
-src/data/README.md).
+# Arguments
+- `genx`: a GenX case directory, or a combined table of many solutions.
+- `out`: the table to write, such as `<run>/config/gen/thermal_config.csv`.
+- `scale`: a multiplier on GenX's gas capacity; 0 retires every gas unit.
+- `method`: the order in which units are retired: `"oldest_first"`, `"highest_cost_first"`, `"lowest_cost_first"`,
+  `"largest_first"`, `"smallest_first"` or `"random"`.
+- `seed`: the seed for copied units and for `"random"`.
+- `fleet_path`: a table of existing thermal units, in place of the package's.
+- `fuel_prices`: ACORN's file of weekly fuel prices, in dollars per MMBtu, for ranking units by cost. Without it, they
+  are ranked by heat rate.
+- `pre_retire`: a CSV file with the column `PTID`: units to remove before the matching.
+- `split_combined`: match zones C and E, and G, H and I, one at a time instead of together.
+- `case_id`, `iteration`, `mga`: in a combined table, the solution to take: its `case id`, or its `Iter` and `MGA`
+  (`"Min"`, `"Max"`, or `"Results"` for the least-cost solution). Leave them out for a case directory.
 
-Fuel cost (COST_1, \$/MWh) = HeatRateLM_1 x the mean of the zone's weekly gas prices in `fuel_prices`, using
-nygrid2sienna's mapping from zone to price column; without `fuel_prices`, COST_1 is the heat rate.
-highest_cost_first and lowest_cost_first sort by it; ACORN's FULL_SIMULATION.jl does not read it. HeatRateLM_0 keeps
-the fleet's fitted no-load term (38 of the 227 are negative); nygrid2sienna sets it to 0 for its 2040 cases. COST_1 uses
-only the slope, which is below the heat rate at full output where HeatRateLM_0 is positive.
+In-service dates come from the package's Gold Book table. A unit without a date counts as the oldest.
 
-Writes `out` (thermal_config.csv in ACORN's columns, kept units only), <out stem>_matching.csv (per pool: existing,
-target and kept MW, units retired and duplicated, kept MW per zone) and <out stem>_retired.csv (the retired gas units
-with zone, bus, Pmax, heat rate, in-service date and cost). The default fleet is nygrid2sienna's
-Data/clcpa2040/config/thermal_config.csv (227 units), with ten units corrected (heat rates, capacities, ramp limits); see
-src/data/README.md.
+# Returns
+- `kept`: the units written.
+- `report`: one row per zone with the existing, target and kept capacity in MW, also written to
+  `<out>_matching.csv`.
+- `retired`: the retired gas units, also written to `<out>_retired.csv`.
 
-ACORN's default thermal formulation (ThermalBasicDispatch) holds every unit at or above Pmin in every hour. With gas
-units in the fleet, set "thermal_formulation" in simulation.json to "dispatch_no_min" (continuous, 0 to Pmax) or
-"basic_uc" (on/off binaries).
-
-Returns (kept, report, retired).
+# Example
+```julia
+kept, report, retired = GenXTools.build_gas("<GenX case>", "<run>/config/gen/thermal_config.csv";
+                                            method="largest_first")
+```
 """
 function build_gas(genx::AbstractString, out::AbstractString; scale::Real=1.0, method::AbstractString="oldest_first",
                    seed::Integer=0, fleet_path=nothing, fuel_prices=nothing, pre_retire=nothing,

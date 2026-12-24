@@ -1,13 +1,12 @@
 # Candidate project areas (CPAs) of new utility solar and onshore wind, from GenX's downscaling output.
 #
 # GenX builds new solar and wind in clusters (e.g. NY_Z_A_utilitypv_class1_moderate_2). Its downscaling table lists the
-# CPAs that make up each cluster's build, one row each, with the CPA's coordinates, its state and its capacity
-# (cpa_mw); the cluster's total (EndCap) is repeated on every row. The table comes in two layouts: an MGA study's
-# CPA_downscaled_capacity_<p>.csv and acorn-julia's Selected_CPA_*.csv. Both stack several solutions under an `iter`
-# column whose meaning is not documented, so the iter is chosen by matching every cluster's EndCap to the GenX solution
-# being downscaled.
+# CPAs that make up each cluster's build, one row each, with the CPA's coordinates, its state and its capacity (cpa_mw);
+# the cluster's total (EndCap) is repeated on every row. The table comes in two layouts. Both stack several solutions
+# under an `iter` column whose meaning is not documented, so the iter is chosen by matching every cluster's EndCap to
+# the GenX solution being downscaled.
 #
-# CPAs outside New York are dropped, as acorn-julia does, and the remaining CPAs of each cluster are scaled so that
+# CPAs outside New York are dropped, and the remaining CPAs of each cluster are scaled so that
 # they sum to its EndCap; a cluster with none left in New York is reported and left to the caller.
 
 const MATCH_MW = 0.01
@@ -32,8 +31,8 @@ end
     read_cpas(path, capacity)
 
 CPAs in New York for one GenX solution, with mw = the CPA's share of its cluster's EndCap. Returns (cpas, iter,
-dropped): cpas has resource, genx_zone, cls, CPA_ID, latitude, longitude, mw; dropped lists the clusters (resource and
-EndCap) that have capacity but no CPA in New York.
+dropped): cpas has resource, `genx_zone`, cls, `CPA_ID`, latitude, longitude, mw; dropped lists the clusters (resource
+and EndCap) that have capacity but no CPA in New York.
 """
 function read_cpas(path::AbstractString, capacity::AbstractDataFrame)
     t = read_any_table(path)

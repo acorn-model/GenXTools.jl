@@ -13,14 +13,14 @@ const GOLDBOOK_ROW = Regex(raw"^\s*(?<head>.+?)\s{2,}(?<zone>[A-K])\s+(?<ptid>\d
                            raw"(?<cnty>\d{3})\s+(?<st>\d{2})\s+(?<date>\d{4}-\d{2}-\d{2})\s")
 
 """Lines split where Python's `str.splitlines` splits them (including form feeds, which pdftotext puts between
-pages). Julia compiles regular expressions with PCRE2's ALT_BSUX option, so code points are written \\uhhhh."""
+pages). Julia compiles regular expressions with PCRE2's `ALT_BSUX` option, so code points are written \\uhhhh."""
 pysplitlines(text::AbstractString) = split(chomp(text), r"\r\n|[\n\r\v\f\x1c\x1d\x1e\u0085\u2028\u2029]")
 
 """
     parse_goldbook(text)
 
-The units of Table III-2 in the `pdftotext -layout` text of a Gold Book: columns zone, PTID, goldbook_name and
-in_service (as written, YYYY-MM-DD).
+The units of Table III-2 in the `pdftotext -layout` text of a Gold Book: columns zone, PTID, `goldbook_name` and
+`in_service` (as written, YYYY-MM-DD).
 """
 function parse_goldbook(text::AbstractString)
     rows = DataFrame(zone=String[], PTID=Int[], goldbook_name=String[], in_service=String[])
@@ -34,7 +34,24 @@ function parse_goldbook(text::AbstractString)
     return rows
 end
 
-"""Write the Gold Book table from `pdftotext -layout` output to `out`."""
+"""
+    write_goldbook(text_path, out) -> DataFrame
+
+Write the table of in-service dates from the text of NYISO's Gold Book.
+
+# Arguments
+- `text_path`: the text of the PDF, written by `pdftotext -layout`.
+- `out`: the CSV file to write.
+
+# Returns
+One row per unit in the book's Table III-2: `zone`, `PTID`, `goldbook_name` and `in_service` (the date as text,
+`YYYY-MM-DD`).
+
+# Example
+```julia
+units = GenXTools.write_goldbook("goldbook.txt", "goldbook_in_service.csv")
+```
+"""
 function write_goldbook(text_path::AbstractString, out::AbstractString)
     df = parse_goldbook(read(text_path, String))
     write_table(out, df)

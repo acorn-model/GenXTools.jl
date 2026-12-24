@@ -110,6 +110,9 @@ folder to start from.
 
 ## Documentation
 
+The [documentation site](https://acorn-model.github.io/GenXTools.jl/stable/) has these pages and an [API
+reference](https://acorn-model.github.io/GenXTools.jl/stable/api/) for the functions you can call from Julia.
+
 - [From a GenX solution to an ACORN run](docs/running.md): the steps, and the ACORN options to set.
 - [Commands](docs/commands.md): what each command reads and writes, its options and an example.
 - [Inputs](docs/inputs.md): the GenX files and columns, the reference run and the package's own tables.

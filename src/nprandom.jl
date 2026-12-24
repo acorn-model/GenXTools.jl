@@ -131,7 +131,7 @@ function random_interval!(rng::PCG64, max::UInt64)
     end
 end
 
-"""numpy's `random_bounded_uint64` with Lemire's method (`use_masked=False`): a draw from 0:rng_max."""
+"""numpy's `random_bounded_uint64` with Lemire's method (`use_masked=False`): a draw from 0:`rng_max`."""
 function bounded_uint64!(rng::PCG64, rng_max::UInt64)
     rng_max == 0 && return UInt64(0)
     if rng_max <= 0xffffffff

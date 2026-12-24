@@ -13,60 +13,71 @@ written_rows(pool, group, mw) = DataFrame(pool=collect(String, pool), group=fill
                                           mw=collect(Float64, mw))
 
 """
-    build_run(genx, run, out; cpa_path=nothing, case_id=nothing, iteration=nothing, mga=nothing, gas_scale=1.0,
-              gas_method="oldest_first", seed=0, fleet_path=nothing, fuel_prices=nothing, pre_retire=nothing,
-              split_combined=false, hydrogen_heat_rate=HYDROGEN_HEAT_RATE,
-              hydrogen_fuel_price=HYDROGEN_FUEL_PRICE, nuclear_bus=nothing,
-              nuclear_units="pool", nuclear_unit_sizes=default_nuclear_unit_sizes(), within_zone="load",
-              transmission=nothing, network=nothing, interface_limits=default_interface_limits(),
-              add_genx_builds=false, offshore_sites=default_offshore_sites(), genx_case=nothing)
+    build_run(genx, run, out; cpa_path=nothing, case_id=nothing, iteration=nothing, mga=nothing, genx_case=nothing,
+              gas_scale=1.0, gas_method="oldest_first", fleet_path=nothing, fuel_prices=nothing, pre_retire=nothing,
+              split_combined=false, hydrogen_heat_rate=6.08, hydrogen_fuel_price=29.26, nuclear_bus=nothing,
+              nuclear_units="pool", nuclear_unit_sizes=<package table>, within_zone="load",
+              offshore_sites=<package table>, transmission=nothing, network=nothing, interface_limits="rna2026",
+              add_genx_builds=false, seed=0) -> DataFrame
 
-Write an ACORN run's config/gen/ from one GenX solution: every generator and storage file.
+Write an ACORN run folder from one GenX solution: every generator and storage table.
 
-Gas comes from `build_gas`, which reads the existing fleet from `fleet_path` (by default
-data/existing_thermal_fleet.csv), and everything else from the siting rules (siting.jl). The new run starts from a
-reference run, whose config/grid/, config/load/ and simulation.json are copied when the new run lacks them. Capacity
-is placed at the reference run's buses, using their baseline load. Wind and solar without CPA locations are spread
-over a pool's buses in proportion to the reference run's wind and utility solar capacity, and its hydro plants are
-scaled to GenX's hydro capacity. Offshore wind goes to the lease sites of `offshore_sites` (by default
-data/offshore_sites.csv), at the bus of each site's point of interconnection and with the lease area's centroid for
-the weather series; with `offshore_sites=nothing` it is spread like the other wind.
+The new run starts from an existing one, the reference run. Its `config/grid/`, `config/load/` and `simulation.json` are
+copied if the new folder has none. The guide page "How units are placed" gives the rules, and "Outputs" the files.
 
-`transmission` is GenX's network_expansion.csv, its case directory, or an MGA study's combined_network_expansion
-table (read with the same `case_id`, `iteration` and `mga`). When it is given, `add_transmission` writes to
-<out>/config/grid/ the interface limits `interface_limits` (by default `"rna2026"`, NYISO's limits for 2030 to 2034)
-and the reference run's interconnect limits, widened by the solution's builds. With `add_genx_builds=true`, the builds
-widen New York's interfaces too, and with `interface_limits="genx"`, GenX's own limits replace those of the interfaces
-it has lines for (`add_transmission`). `network` is GenX's Network.csv or its case directory, needed when
-`transmission` is a file rather than a case directory.
+# Arguments
+- `genx`: a GenX case directory, or a combined table of many solutions.
+- `run`: the reference run's folder, such as ACORN's `runs/test_run`.
+- `out`: the run folder to write.
 
-Writes to <out>/config/gen/:
-- thermal_config.csv (with `build_gas`'s _matching.csv and _retired.csv), nuclear_config.csv, hydrogen_config.csv,
-  pumped_config.csv, storage_config.csv, wind_config.csv, solar_upv_config.csv, solar_dpv_config.csv and
-  hydro_config.csv, in ACORN's columns. nuclear_config.csv's COST_1 is each unit's marginal cost in \$/MWh, from
-  the GenX case's nuclear resources (`thermal_costs`): fuel price times heat rate plus variable O&M. The case is
-  `genx_case`, or `genx` when it is a case directory, and a solution with nuclear and no case is an error.
-  nuclear_config.csv's floor_practice and floor_engineering are New York's nuclear output floors, as fractions of
-  available capacity, from data/nuclear_output_floors.csv (`nuclear_floors`). New nuclear is one unit per pool with
-  `nuclear_units="pool"`; with `nuclear_units="sampled"`, it is one or more units whose sizes are drawn at random,
-  seeded by `seed`, from the reactors in `nuclear_unit_sizes` (by default the operating US reactors in EIA-860 for
-  2019), as `nuclear` describes;
-- sites.csv: one row per unit that needs an hourly series (wind, utility and distributed solar, hydro), with its
-  config file, class, GenX resource, pool, zone, bus, latitude and longitude for the weather series, and Pmax. The
-  source column says how the unit was placed: cpa (from candidate project areas; cpas and max_km give the number of
-  CPAs and the largest CPA-to-bus distance), lease (offshore wind at a lease site), reference (in proportion to the
-  reference run's units), even (evenly
-  over the pool's buses), bus load (in proportion to the buses' baseline load), bus (at a zone's largest-load bus,
-  with within_zone="anchor") or reference plant (a scaled hydro plant). The weather repository reads this file;
-- capacity_check.csv: GenX's capacity and the capacity written, per pool and group of classes;
-- nuclear_report.csv and hydrogen_report.csv: the nuclear units kept and the gas units each hydrogen technology was
-  matched to;
-- nuclear_drawn_units.csv, with `nuclear_units="sampled"`: each new nuclear unit, its pool, bus and Pmax, and the
-  reactor its size was drawn from.
+The solution:
+- `case_id`, `iteration`, `mga`: in a combined table, the solution to take: its `case id`, or its `Iter` and `MGA`
+  (`"Min"`, `"Max"`, or `"Results"` for the least-cost solution). Leave them out for a case directory.
+- `genx_case`: the GenX case with the nuclear units' costs. Needed if `genx` is a combined table and the solution has
+  nuclear.
+- `cpa_path`: a table of sites for GenX's new wind and solar.
 
-Wind and solar units get new names (<technology>_<bus>, <technology>_<site> for offshore wind at a lease site,
-dpv_<bus>) that the reference run's series files lack; until
-the weather repository writes their series, `borrow_series` copies the series of the nearest reference unit.
+Gas units:
+- `gas_scale`: a multiplier on GenX's gas capacity.
+- `gas_method`: the order in which units are retired: `"oldest_first"`, `"highest_cost_first"`, `"lowest_cost_first"`,
+  `"largest_first"`, `"smallest_first"` or `"random"`.
+- `fleet_path`: a table of existing thermal units, in place of the package's.
+- `fuel_prices`: ACORN's file of weekly fuel prices, in dollars per MMBtu, for ranking units by cost.
+- `pre_retire`: a CSV file with the column `PTID`: gas units to remove before the matching.
+- `split_combined`: match zones C and E, and G, H and I, one at a time instead of together.
+
+Nuclear and hydrogen units:
+- `nuclear_units`: `"pool"` for one new unit in each GenX zone, or `"sampled"` for one or more with sizes drawn from
+  existing reactors.
+- `nuclear_unit_sizes`: for `"sampled"`, a CSV file of reactors with the columns `plant`, `unit` and `mw`.
+- `nuclear_bus`: a `Dict` from GenX zone to the bus of its new nuclear, such as `Dict("G-I" => 73)`.
+- `hydrogen_heat_rate`: the heat rate of every hydrogen unit, in MMBtu/MWh, or `"plant"` for that of the gas units it is
+  matched to.
+- `hydrogen_fuel_price`: the price of hydrogen, in dollars per MMBtu.
+
+Where units go:
+- `within_zone`: `"load"` spreads storage, distributed solar and hydrogen over a zone's buses by load. `"anchor"` puts
+  storage and distributed solar at the bus with the most load in each NYISO zone, and hydrogen at the buses of its gas
+  units.
+- `offshore_sites`: a table of offshore lease sites, or `nothing` to spread offshore wind like the other wind.
+
+Transmission:
+- `transmission`: GenX's new lines, as in [`GenXTools.add_transmission`](@ref). Without it, the reference run's limits
+  stay.
+- `network`, `interface_limits`, `add_genx_builds`: passed on to [`GenXTools.add_transmission`](@ref).
+
+Random draws:
+- `seed`: the seed for copied gas units, random retirement, the gas units matched to hydrogen, and sampled reactors.
+
+# Returns
+The comparison of the capacity written with GenX's, as in `capacity_check.csv`: the columns `pool`, `group`, `genx_mw`,
+`written_mw`, `difference_mw` and `note`.
+
+# Example
+```julia
+using GenXTools
+check = GenXTools.build_run("<GenX case>", "<ACORN.jl>/runs/test_run", "<ACORN.jl>/runs/my_run")
+```
 """
 function build_run(genx::AbstractString, run::AbstractString, out::AbstractString; cpa_path=nothing, case_id=nothing,
                    iteration=nothing, mga=nothing, gas_scale::Real=1.0, gas_method::AbstractString="oldest_first",

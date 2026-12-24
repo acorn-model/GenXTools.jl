@@ -1,1 +1,4 @@
 /example/
+docs/src/
+docs/build/
+docs/Manifest.toml

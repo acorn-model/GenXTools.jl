@@ -49,19 +49,19 @@
 #   of GenX's flexible-demand capacity. capacity_check() reports both, each with its note in NOT_WRITTEN.
 
 const MIN_MW = 0.01
-"""NIAGARA W (Lewiston) and NEW SEATHED (Blenheim-Gilboa), as in test_run."""
+"""NIAGARA W (Lewiston) and NEW SEATHED (Blenheim-Gilboa), as in `test_run`."""
 const PUMPED_HYDRO_BUS = Dict("A" => 54, "F" => 40)
-"""MMBtu/MWh (docs/design/siting.md): test_run's value, and the value that FULL_SIMULATION.jl's
-commented-out parameters cite from GenX's Thermal.csv (FULL_SIMULATION.jl's header comment says 6.38)."""
+"""MMBtu/MWh (docs/design/siting.md): `test_run`'s value, and the value that `FULL_SIMULATION.jl`'s
+commented-out parameters cite from GenX's Thermal.csv (`FULL_SIMULATION.jl`'s header comment says 6.38)."""
 const HYDROGEN_HEAT_RATE = 6.08
-"""\$/MMBtu, GenX Fuels_data.csv as cited in FULL_SIMULATION.jl."""
+"""\\\$/MMBtu, GenX `Fuels_data.csv` as cited in `FULL_SIMULATION.jl`."""
 const HYDROGEN_FUEL_PRICE = 29.26
-"""Fraction of Pmax, as in test_run's new nuclear units."""
+"""Fraction of Pmax, as in `test_run`'s new nuclear units."""
 const NEW_NUCLEAR_PMIN = 0.3
 const WIND = ("onshore_wind_existing", "onshore_wind_new", "offshore_wind")
 const SOLAR = ("solar_existing", "solar_new")
 const DISTRIBUTED = ("distributed_generation", "rooftop_pv")
-"""The groups that are not written, with the note capacity_check() gives each."""
+"""The groups that are not written, with the note `capacity_check()` gives each."""
 const NOT_WRITTEN = Dict("biomass" => "left out because it is small",
                          "flexible_demand" => "ACORN can shift EV and heat-pump load instead")
 const EXISTING_NUCLEAR = r"nuclear_\d+"
@@ -111,7 +111,7 @@ function split_by_bus_load(pool::AbstractString, buses::AbstractDataFrame)
     return DataFrame(zone=b.zone, bus_id=b.bus_id, latitude=b.latitude, longitude=b.longitude, share=share)
 end
 
-"""`split_by_bus_load` (within_zone="load") or `split_by_zone_load` (within_zone="anchor")."""
+"""`split_by_bus_load` (`within_zone="load"`) or `split_by_zone_load` (`within_zone="anchor"`)."""
 function split_new(pool::AbstractString, buses::AbstractDataFrame, within_zone::AbstractString="load")
     within_zone == "load" && return split_by_bus_load(pool, buses)
     within_zone == "anchor" && return split_by_zone_load(pool, buses)
@@ -120,7 +120,7 @@ end
 
 bus_zone(buses::AbstractDataFrame) = Dict(zip(buses.bus_id, buses.zone))
 
-"""storage_config.csv: one unit per battery technology and bus, so that each keeps its duration."""
+"""`storage_config.csv`: one unit per battery technology and bus, so that each keeps its duration."""
 function storage(capacity::AbstractDataFrame, buses::AbstractDataFrame; within_zone::AbstractString="load")
     out = DataFrame(zone=String[], bus_id=Int[], EndCap=Float64[], EndEnergyCap=Float64[], latitude=Float64[],
                     longitude=Float64[], Name=String[])
@@ -133,7 +133,7 @@ function storage(capacity::AbstractDataFrame, buses::AbstractDataFrame; within_z
     return out
 end
 
-"""solar_dpv_config.csv: distributed_generation and rooftop PV together, one unit per bus."""
+"""`solar_dpv_config.csv`: `distributed_generation` and rooftop PV together, one unit per bus."""
 function distributed_solar(capacity::AbstractDataFrame, buses::AbstractDataFrame; within_zone::AbstractString="load")
     rows = in(DISTRIBUTED).(capacity.cls)
     pools, (total,) = group_sum(capacity.genx_zone[rows], capacity.EndCap[rows])
@@ -148,7 +148,7 @@ function distributed_solar(capacity::AbstractDataFrame, buses::AbstractDataFrame
     return out
 end
 
-"""pumped_config.csv: GenX's pumped hydro power and energy per pool, at the existing plant's bus."""
+"""`pumped_config.csv`: GenX's pumped hydro power and energy per pool, at the existing plant's bus."""
 function pumped_hydro(capacity::AbstractDataFrame, buses::AbstractDataFrame)
     rows = capacity.cls .== "pumped_hydro"
     pools, (power, energy) = group_sum(capacity.genx_zone[rows], capacity.EndCap[rows], capacity.EndEnergyCap[rows])
@@ -163,7 +163,7 @@ function pumped_hydro(capacity::AbstractDataFrame, buses::AbstractDataFrame)
                      zone=[zone[b] for b in bus], energy_mwh=energy)
 end
 
-"""hydro_config.csv: the reference run's plants, scaled per pool to GenX's hydro capacity."""
+"""`hydro_config.csv`: the reference run's plants, scaled per pool to GenX's hydro capacity."""
 function hydro(capacity::AbstractDataFrame, reference_hydro::AbstractDataFrame)
     ref = copy(reference_hydro)
     ref.bus_id = Int.(ref.bus_id)
@@ -177,7 +177,7 @@ function hydro(capacity::AbstractDataFrame, reference_hydro::AbstractDataFrame)
     return ref[ref.Pmax .> MIN_MW, :]
 end
 
-"""The existing nuclear units (default: the package's src/data/existing_nuclear.csv), with in-service dates from the
+"""The existing nuclear units (default: the package's `src/data/existing_nuclear.csv`), with in-service dates from the
 Gold Book table and the pool of each unit's zone."""
 function read_nuclear_fleet(path=nothing; goldbook=nothing)
     f = read_table(something(path, joinpath(DATA, "existing_nuclear.csv")); types=Dict("zone" => String))
@@ -234,8 +234,8 @@ end
 """
     nuclear(capacity, buses; fleet=nothing, new_bus=nothing, costs=nothing, unit_sizes=nothing, seed=0)
 
-nuclear_config.csv: existing units retired oldest first to GenX's existing nuclear, plus new nuclear. With `costs`, a
-Dict from GenX resource to marginal cost in \$/MWh, each unit gets COST_1: the EndCap-weighted mean of the costs of
+`nuclear_config.csv`: existing units retired oldest first to GenX's existing nuclear, plus new nuclear. With `costs`, a
+Dict from GenX resource to marginal cost in \\\$/MWh, each unit gets `COST_1`: the EndCap-weighted mean of the costs of
 the GenX resources it stands for (its pool's existing or new nuclear). Returns (units, report, drawn); report has
 one row per pool with GenX's and the kept existing capacity, and drawn one row per new unit drawn from `unit_sizes`
 (none without it).
@@ -249,11 +249,10 @@ pool, its new nuclear and `unit_sizes`. `drawn` gives each new unit's pool, name
 drawn from: its `plant`, generator ID (`unit`) and size (`unit_mw`).
 
 Existing units are retired whole, by the rule `match_gas` uses for gas: in order of in-service date, a unit is retired
-if retiring it brings the pool closer to GenX's existing nuclear, which is when its Pmax is less than twice the
-capacity still to retire. A unit of exactly twice that capacity is kept. Retirement stops when the capacity still to
-retire is within MIN_MW of zero or below zero, or when no units are left. The Python version retired units in order
-until the retired capacity reached the excess, so the last unit retired could take the pool below GenX's existing
-nuclear by up to that reactor's size. Where GenX has more existing nuclear than the units, none are added.
+if retiring it brings the pool closer to GenX's existing nuclear, which is when its Pmax is less than twice the capacity
+still to retire. A unit of exactly twice that capacity is kept. Retirement stops when the capacity still to retire is
+within `MIN_MW` of zero or below zero, or when no units are left. Where GenX has more existing nuclear than the units,
+none are added.
 """
 function nuclear(capacity::AbstractDataFrame, buses::AbstractDataFrame; fleet=nothing, new_bus=nothing, costs=nothing,
                  unit_sizes=nothing, seed::Integer=0)
@@ -336,8 +335,8 @@ end
     sample_gas(gas_fleet, pool, technology, mw, rng)
 
 Gas units drawn at random, without replacement, until their capacity reaches `mw`. Draws from the pool's units of the
-hydrogen technology's type (combined cycle for *_cc_*, combustion turbines and jet engines for *_ct_*), else from all
-the pool's gas units, else from the units of that type anywhere in New York, else from any gas unit in New York.
+hydrogen technology's type (combined cycle for `*_cc_*`, combustion turbines and jet engines for `*_ct_*`), else from
+all the pool's gas units, else from the units of that type anywhere in New York, else from any gas unit in New York.
 Returns (units, whether they are in the pool).
 """
 function sample_gas(gas_fleet::AbstractDataFrame, pool::AbstractString, technology::AbstractString, mw::Real, rng)
@@ -358,19 +357,19 @@ end
     hydrogen(capacity, buses, gas_fleet, retired_gas; heat_rate=HYDROGEN_HEAT_RATE,
              fuel_price=HYDROGEN_FUEL_PRICE, seed=0, within_zone="load")
 
-hydrogen_config.csv: GenX's hydrogen, one unit per bus, with each technology in each pool matched to gas units.
+`hydrogen_config.csv`: GenX's hydrogen, one unit per bus, with each technology in each pool matched to gas units.
 
-A retrofit technology (GenX's *_retrofitng*) in a pool where gas.jl retires gas is matched to the retired units. Any
+A retrofit technology (GenX's `*_retrofitng*`) in a pool where gas.jl retires gas is matched to the retired units. Any
 other hydrogen, and retrofits in a pool where no gas retires, are matched to gas units sampled from `gas_fleet`
-(`sample_gas`, with numpy's `default_rng(seed)` draws from NPRandom). With within_zone="load" (the default) the
-capacity is spread over the pool's buses by baseline load (`split_by_bus_load`). With within_zone="anchor" it goes to
+(`sample_gas`, with numpy's `default_rng(seed)` draws from NPRandom). With `within_zone="load"` (the default) the
+capacity is spread over the pool's buses by baseline load (`split_by_bus_load`). With `within_zone="anchor"` it goes to
 the matched units' buses in proportion to their Pmax, or, if they lie outside the pool, is split by zone load at each
 zone's largest-load bus (`split_by_zone_load`).
 
-`heat_rate` is a number in MMBtu/MWh given to every unit (default HYDROGEN_HEAT_RATE), or "plant" for the
-capacity-weighted heat rate (HeatRateLM_1) of the matched units: with within_zone="anchor" and matched units in the
-pool, those at the unit's bus; otherwise, all of them. Pmin is 0, as in test_run. hydrogen_config.csv has no ramp
-column; FULL_SIMULATION.jl sets the ramp to 10% of Pmax. Returns (units, report); report has one row per pool and
+`heat_rate` is a number in MMBtu/MWh given to every unit (default `HYDROGEN_HEAT_RATE`), or "plant" for the
+capacity-weighted heat rate (`HeatRateLM_1`) of the matched units: with `within_zone="anchor"` and matched units in the
+pool, those at the unit's bus; otherwise, all of them. Pmin is 0, as in `test_run`. `hydrogen_config.csv` has no ramp
+column; `FULL_SIMULATION.jl` sets the ramp to 10% of Pmax. Returns (units, report); report has one row per pool and
 technology.
 """
 function hydrogen(capacity::AbstractDataFrame, buses::AbstractDataFrame, gas_fleet::AbstractDataFrame,
@@ -445,9 +444,9 @@ default_offshore_sites() = joinpath(DATA, "offshore_sites.csv")
 """
     read_offshore_sites(path=default_offshore_sites())
 
-The offshore wind lease sites of `path`: site, project, lease, zone, poi, bus_id, mw, latitude, longitude, status and
+The offshore wind lease sites of `path`: site, project, lease, zone, poi, `bus_id`, mw, latitude, longitude, status and
 source (data/README.md describes the bundled table), plus pool, the GenX zone of each site's NYISO zone. Only site,
-zone, bus_id, mw, latitude and longitude are required.
+zone, `bus_id`, mw, latitude and longitude are required.
 """
 function read_offshore_sites(path::AbstractString=default_offshore_sites())
     s = read_table(path; types=Dict("zone" => String, "site" => String))
@@ -480,11 +479,11 @@ end
 """
     wind_solar(capacity, buses, classes, reference, cpas=nothing; offshore=nothing)
 
-Wind or utility solar units: one per GenX cluster and bus, with Name = <technology>_<bus>, or, for offshore wind at a
-lease site, one per cluster and site, with Name = <technology>_<site>. `reference` is the reference run's
-wind_config.csv or solar_upv_config.csv; `cpas` is `read_cpas`' table or nothing; `offshore` is
+Wind or utility solar units: one per GenX cluster and bus, with Name = `<technology>_<bus>`, or, for offshore wind at a
+lease site, one per cluster and site, with Name = `<technology>_<site>`. `reference` is the reference run's
+`wind_config.csv` or `solar_upv_config.csv`; `cpas` is `read_cpas`' table or nothing; `offshore` is
 `read_offshore_sites`' table or nothing (offshore wind is then spread like other wind). Columns: resource,
-technology, cls, pool, bus_id, latitude, longitude, Pmax, source, cpas, max_km, site, zone and Name.
+technology, cls, pool, `bus_id`, latitude, longitude, Pmax, source, cpas, `max_km`, site, zone and Name.
 """
 function wind_solar(capacity::AbstractDataFrame, buses::AbstractDataFrame, classes, reference::AbstractDataFrame,
                     cpas=nothing; offshore=nothing)

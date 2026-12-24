@@ -75,7 +75,7 @@ function csv_field(x, float_format, date_format)
     return string(x)
 end
 
-"""A field as Python's csv module writes it with QUOTE_MINIMAL."""
+"""A field as Python's csv module writes it with `QUOTE_MINIMAL`."""
 csv_quote(s::AbstractString) = any(c -> c in (',', '"', '\n', '\r'), s) ? "\"" * replace(s, "\"" => "\"\"") * "\"" : s
 
 """

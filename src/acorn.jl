@@ -4,7 +4,7 @@
 # time_series/<climate> directory, one file per series and year (load_baseline_1983.csv, hydro_1983.csv, ...), 8760
 # rows on the 2019 calendar in UTC.
 
-"""The zone of each bus in a run's config/grid/bus_config.csv (a Dict busIdx => zone)."""
+"""The zone of each bus in a run's `config/grid/bus_config.csv` (a Dict busIdx => zone)."""
 function bus_zones(grid_dir::AbstractString)
     bus = read_table(joinpath(grid_dir, "bus_config.csv"); types=Dict("zone" => String))
     return Dict(zip(Int.(bus.busIdx), String.(strip.(pystr.(bus.zone)))))
@@ -13,8 +13,8 @@ end
 """
     sources(grid_dir)
 
-Interconnect Sources as ACORN's FULL_SIMULATION.jl names them, with static import and export caps (MW): columns
-source, area, bus, zone, import_mw and export_mw.
+ACORN's ties to other regions, by the names of its model script, with their own import and export limits (MW): columns
+source, area, bus, zone, `import_mw` and `export_mw`.
 """
 function sources(grid_dir::AbstractString)
     ext = read_table(joinpath(grid_dir, "external_interconnects.csv"))
@@ -30,7 +30,7 @@ read_series(path::AbstractString) = read_table(path; types=Dict(1 => String))
 """
     net_load(run_dir, ts_dir, year)
 
-NY net load (8760 hours, UTC) as FULL_SIMULATION.jl builds it, before its per-bus clamp at 0: the sum over load
+NY net load (8760 hours, UTC) as ACORN's model script builds it, before its per-bus clamp at 0: the sum over load
 components of scaling x zone series (participation factors sum to 1 in each zone), minus distributed PV and small
 hydro.
 """

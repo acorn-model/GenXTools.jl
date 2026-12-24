@@ -1,5 +1,5 @@
 # The command line: julia --project=. -m GenXTools <command> --help for each command's options. The options of the
-# commands that come from the Python package keep the names they had there (python -m genx_tools.<command>).
+# commands that come from the package's earlier Python version keep the names they had there.
 
 const GENX_HELP = "GenX case directory (results/capacity.csv) or an MGA combined capacity table"
 
@@ -341,7 +341,23 @@ function cli_settings(; testing::Bool=false)
     return s
 end
 
-"""Run one command from the arguments `args` (as in `ARGS`)."""
+"""
+    run_command(args; testing=false) -> Int
+
+Run one of the package's commands, as the command line does.
+
+# Arguments
+- `args`: the words of the command, such as `["gas", "--genx", "<GenX case>", "--out", "thermal_config.csv"]`.
+- `testing`: throw an error for a wrong argument instead of ending Julia.
+
+# Returns
+0, the exit code.
+
+# Example
+```julia
+GenXTools.run_command(["gas", "--genx", "<GenX case>", "--out", "thermal_config.csv"])
+```
+"""
 function run_command(args::AbstractVector{<:AbstractString}; testing::Bool=false)
     parsed = parse_args(args, cli_settings(; testing))
     parsed === nothing && return 0                   # --help, when testing

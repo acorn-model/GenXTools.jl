@@ -2,15 +2,13 @@
 #
 # Two layouts are read:
 #   - a GenX case directory, whose results/capacity.csv holds one solution (e.g. the least-cost run);
-#   - the combined table of an MGA (modeling to generate alternatives) study (combined_capacity_multIter_<p>.csv, or
-#     acorn-julia's Combined_Capacity workbooks, which need XLSX.jl), which stacks many solutions identified by the
-#     columns "case id", Iter and MGA. One solution has to be chosen with case_id, or with iteration and mga.
+#   - the combined table of an MGA (modeling to generate alternatives) study (a CSV file, or a workbook, which needs
+#     XLSX.jl), which stacks many solutions identified by the columns "case id", Iter and MGA. One solution has to be
+#     chosen with case_id, or with iteration and mga.
 #
 # GenX names a New York resource NY_Z_<zone>_<technology>, e.g. NY_Z_C&E_utilitypv_class1_moderate_3_m_primefarmland_1.
-# Each technology is assigned a class by the first pattern in CLASSES that matches its whole name. acorn-julia's
-# resource_mapping matches substrings and puts anything it does not recognize in "other": hydrogen, rooftop PV and
-# three of GenX's five flexible-demand technologies. Here every class is named, and a technology no pattern matches is
-# an error, so a new GenX resource can't drop out of the downscaling unnoticed.
+# Each technology is assigned a class by the first pattern in CLASSES that matches its whole name. Every class is named,
+# and a technology no pattern matches is an error, so a new GenX resource can't drop out of the downscaling unnoticed.
 
 """(pattern for the whole technology name, class). Patterns are tried in order."""
 const CLASSES = [
@@ -38,7 +36,7 @@ const SOLUTION_COLUMNS = ["case id", "Iter", "MGA"]
 """Whether `pattern` matches the whole of `s`, as Python's `re.fullmatch`."""
 fullmatch(pattern::Regex, s::AbstractString) = occursin(Regex("^(?:" * pattern.pattern * ")\\z"), s)
 
-"""The class of a GenX technology name (the part of a resource name after NY_Z_<zone>_)."""
+"""The class of a GenX technology name (the part of a resource name after `NY_Z_<zone>_`)."""
 function classify(technology::AbstractString)
     for (pattern, cls) in CLASSES
         fullmatch(pattern, technology) && return cls
@@ -116,11 +114,27 @@ function select_solution(table::AbstractDataFrame; case_id=nothing, iteration=no
 end
 
 """
-    read_capacity(path; case_id=nothing, iteration=nothing, mga=nothing)
+    read_capacity(path; case_id=nothing, iteration=nothing, mga=nothing) -> DataFrame
 
-New York capacity of one GenX solution: one row per resource. Columns: resource (GenX name), genx_zone (A, B, C&E, D,
-F, G-I, J, K), technology, cls, and the capacity columns present in the table (EndCap, EndEnergyCap, EndChargeCap, ...
-in MW or MWh).
+Read New York's capacity from one GenX solution, with each resource assigned to a class.
+
+# Arguments
+- `path`: a GenX case directory, or a combined table of many solutions (`.csv`, or `.xlsx` with XLSX.jl).
+- `case_id`, `iteration`, `mga`: in a combined table, the solution to take: its `case id`, or its `Iter` and `MGA`
+  (`"Min"`, `"Max"`, or `"Results"` for the least-cost solution). Leave them out for a case directory.
+
+# Returns
+One row per resource in New York:
+- `resource`: GenX's name for it.
+- `genx_zone`: `A`, `B`, `C&E`, `D`, `F`, `G-I`, `J` or `K`.
+- `technology`: the name without the zone.
+- `cls`: the class, such as `natural_gas` or `battery`. A technology without a class is an error.
+- the capacity columns that the table has: `EndCap` in MW, `EndEnergyCap` in MWh, and so on.
+
+# Example
+```julia
+capacity = GenXTools.read_capacity("<GenX case>")
+```
 """
 function read_capacity(path::AbstractString; case_id=nothing, iteration=nothing, mga=nothing)
     t = select_solution(read_genx_table(path); case_id, iteration, mga)
@@ -140,7 +154,24 @@ function read_capacity(path::AbstractString; case_id=nothing, iteration=nothing,
     return out
 end
 
-"""Total capacity of one class in each GenX zone (every zone listed, 0 where GenX has none)."""
+"""
+    capacity_by_zone(capacity, cls; column="EndCap") -> Dict{String, Float64}
+
+Add up the capacity of one class of resource in each of GenX's New York zones.
+
+# Arguments
+- `capacity`: a table from [`GenXTools.read_capacity`](@ref).
+- `cls`: the class, such as `"natural_gas"`.
+- `column`: the column to add up.
+
+# Returns
+A `Dict` from zone to the sum, in the column's unit. Zones without the class have 0.
+
+# Example
+```julia
+gas = GenXTools.capacity_by_zone(GenXTools.read_capacity("<GenX case>"), "natural_gas")
+```
+"""
 function capacity_by_zone(capacity::AbstractDataFrame, cls::AbstractString; column::AbstractString="EndCap")
     rows = capacity.cls .== cls
     total = group_sum_dict(capacity.genx_zone[rows], capacity[rows, column])
@@ -150,12 +181,12 @@ end
 """
     thermal_costs(case_dir, resources)
 
-The heat rate (MMBtu/MWh) and marginal cost (\$/MWh) of each resource in `resources`, named as in resources/Thermal.csv
-of the GenX case in `case_dir`: a Dict from each resource to (heat rate, cost). The heat rate is the resource's
-Heat_Rate_MMBTU_per_MWh, and the cost is that heat rate times the mean price of its Fuel over the hours of
-system/Fuels_data.csv, plus its Var_OM_Cost_per_MWh. The row with Time_Index 0 holds each fuel's CO2
-intensity rather than a price, and is skipped. It is an error if a resource is not in Thermal.csv or lacks a heat rate
-or variable O&M, or if its fuel has no price.
+The heat rate (MMBtu/MWh) and marginal cost (\\\$/MWh) of each resource in `resources`, named as in
+resources/Thermal.csv of the GenX case in `case_dir`: a Dict from each resource to (heat rate, cost). The heat rate is
+the resource's `Heat_Rate_MMBTU_per_MWh`, and the cost is that heat rate times the mean price of its Fuel over the hours
+of `system/Fuels_data.csv`, plus its `Var_OM_Cost_per_MWh`. The row with `Time_Index` 0 holds each fuel's CO2 intensity
+rather than a price, and is skipped. It is an error if a resource is not in Thermal.csv or lacks a heat rate or variable
+O&M, or if its fuel has no price.
 """
 function thermal_costs(case_dir::AbstractString, resources)
     path = joinpath(case_dir, "resources", "Thermal.csv")
