@@ -23,7 +23,7 @@ see how it operates hour by hour in ACORN.
 | an existing ACORN run, such as its `runs/test_run` | copies of its network, load tables and options |
 
 The solution must use the GenX zones that this package knows: eight in New York (A, B, C&E, D, F, G-I, J and K) and
-five outside it.
+five outside it ([Inputs](docs/inputs.md#zones)).
 
 ## How `build` makes a run
 
@@ -70,7 +70,7 @@ julia --project=. -m GenXTools build --genx example/genx --run example/reference
 ```
 
 The new tables are in `example/run/config/gen/`. `build` also prints how the existing gas units were matched in each
-zone, and where the capacity written differs from GenX's.
+zone, and where the capacity written differs from GenX's. [How units are placed](docs/placement.md) explains the rules.
 
 With your own GenX solution, start from the example run of an ACORN.jl checkout:
 
@@ -87,9 +87,11 @@ Then, in the ACORN.jl checkout, run the first week with the free solver HiGHS:
 julia --project=. scripts/run.jl runs/<name> 1983 --series runs/<name>/time_series solver=highs max_steps=7
 ```
 
+[From a GenX solution to an ACORN run](docs/running.md) covers the optional steps and the ACORN options to set.
+
 ## Commands
 
-Each command runs as `julia --project=. -m GenXTools <command>`. Add `--help` for its options.
+Each command runs as `julia --project=. -m GenXTools <command>`. [Commands](docs/commands.md) describes the options.
 
 | Command | What it writes |
 |---|---|
@@ -108,10 +110,16 @@ folder to start from.
 
 ## Documentation
 
-- [Using GenXTools](docs/usage.md): the inputs, and each command's method and options.
+- [From a GenX solution to an ACORN run](docs/running.md): the steps, and the ACORN options to set.
+- [Commands](docs/commands.md): what each command reads and writes, its options and an example.
+- [Inputs](docs/inputs.md): the GenX files and columns, the reference run and the package's own tables.
+- [How units are placed](docs/placement.md): which units a run gets, their size and their bus.
+- [Modeled neighbors](docs/neighbors.md): generators and load for New England, PJM and Ontario.
+- [Outputs](docs/outputs.md): every file the commands write, with its columns.
 - [Reference tables](src/data/README.md): the tables that the package ships, with their sources.
-- [Design](docs/design.md): why units are placed and matched as they are.
-- [Parity](docs/parity.md): checks against the package's earlier Python version.
+- Design notes, in `docs/design/`: the reasoning behind the [placement of units](docs/design/siting.md), the [corrected
+  heat rates](docs/design/heat-rates.md), the [ties and interface limits](docs/design/transmission.md) and the [modeled
+  neighbors](docs/design/neighbors.md), and the [checks against the earlier Python version](docs/design/parity.md).
 
 ## Sources and license
 

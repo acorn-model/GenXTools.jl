@@ -40,7 +40,7 @@ hydrogen_unit_type(technology::AbstractString) =
     add_ratings!(units, capacity, ratio)
 
 Add the columns `summer_mw` and `winter_mw` (MW) to `units`. A unit's winter rating is its capacity (the column
-`capacity`), since the study's GenX inputs appear to use EIA's winter capacities (docs/design.md); its summer rating is
+`capacity`), since the study's GenX inputs appear to use EIA's winter capacities (docs/design/siting.md); its summer rating is
 the winter rating times its `ratio`.
 """
 function add_ratings!(units::AbstractDataFrame, capacity::AbstractString, ratio::AbstractVector)

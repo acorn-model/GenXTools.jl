@@ -1,4 +1,4 @@
-# The parity cases of cases.txt: reading them and listing their outputs (docs/parity.md).
+# The parity cases of cases.txt: reading them and listing their outputs (docs/design/parity.md).
 
 module Parity
 

@@ -1,6 +1,6 @@
 # GenXTools against the Python package on the synthetic fixture: every output of every case in parity/cases.txt must
 # be the same bytes as the Python package wrote (parity/python/manifest.txt, made by parity/record_python.sh), apart
-# from the departures that docs/parity.md lists, whose entries hold this version's.
+# from the departures that docs/design/parity.md lists, whose entries hold this version's.
 
 include(joinpath(@__DIR__, "parity", "fixture.jl"))
 include(joinpath(@__DIR__, "parity", "parity.jl"))
@@ -26,7 +26,7 @@ end
         mkpath(joinpath(outputs, case))
         # the Python package dated GenX's days on a 365-day year, as a first day in 2001 does
         command == "ties" && (args = [args; "--genx-first-day"; "2001-01-01"])
-        # the Python package's fleet, before the heat rates of ten units were corrected (src/data/README.md)
+        # the Python package's fleet, before the heat rates of ten units were corrected (docs/design/heat-rates.md)
         command in ("build", "gas") && (args = [args; "--fleet"; PYTHON_FLEET])
         redirect_stdout(() -> G.run_command([command; args]), devnull)
     end

@@ -1,6 +1,6 @@
 # Place one GenX solution's New York capacity, other than gas (gas.jl), at the buses of an ACORN run.
 #
-# Rules (docs/design.md separates the decisions from the rules added while implementing them):
+# Rules (docs/design/siting.md gives the reasons):
 #
 # - Every unit sits at a bus of the reference run (the ACORN run a new run starts from, such as test_run) and takes the
 #   bus's coordinates. There are two exceptions. Each new wind or solar unit placed from GenX's candidate project areas
@@ -51,7 +51,7 @@
 const MIN_MW = 0.01
 """NIAGARA W (Lewiston) and NEW SEATHED (Blenheim-Gilboa), as in test_run."""
 const PUMPED_HYDRO_BUS = Dict("A" => 54, "F" => 40)
-"""MMBtu/MWh (docs/design.md): test_run's value, and the value that FULL_SIMULATION.jl's
+"""MMBtu/MWh (docs/design/siting.md): test_run's value, and the value that FULL_SIMULATION.jl's
 commented-out parameters cite from GenX's Thermal.csv (FULL_SIMULATION.jl's header comment says 6.38)."""
 const HYDROGEN_HEAT_RATE = 6.08
 """\$/MMBtu, GenX Fuels_data.csv as cited in FULL_SIMULATION.jl."""
