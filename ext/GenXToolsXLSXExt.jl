@@ -1,6 +1,5 @@
-# Reads acorn-julia's .xlsx workbooks (Combined_Capacity_*.xlsx, and CPA tables saved as .xlsx), as the Python version
-# did with pandas' read_excel and openpyxl. Loaded with `using XLSX`, or by `read_any_table` when it first reads a
-# workbook.
+# Reads tables of GenX capacity and of candidate project areas (CPAs) saved as .xlsx workbooks. Loaded with
+# `using XLSX`, or by `read_any_table` when it first reads a workbook.
 module GenXToolsXLSXExt
 
 using DataFrames

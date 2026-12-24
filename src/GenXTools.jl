@@ -1,13 +1,15 @@
 """
     GenXTools
 
-Tools that turn a GenX capacity-expansion solution for New York into the inputs of an ACORN production-cost run: the
-generator and storage files of a run's config/gen/ (`build_run`, with `build_gas` for the gas fleet), GenX's
-transmission builds added to a run's interface and interconnect limits (`add_transmission`), stand-in wind and solar
-series (`borrow_series`), hourly limits on the interconnect Sources (`build_ties`), and the generators, bus load
-shares and monthly load factors of ISO-NE, PJM and IESO for ACORN's `"neighbors": "nodes"` option (`build_neighbors`).
-Apart from `build_neighbors` and `add_transmission`, it is the Julia version of the Python package genx_tools; on the
-cases checked (`docs/design/parity.md`) it writes the same files, apart from the departures listed there.
+Turn a GenX capacity-expansion solution for New York into the input tables of an ACORN run.
+
+- [`build_run`](@ref) writes a run folder: the generators and storage units, and the limits on interfaces and ties.
+- [`borrow_series`](@ref) copies stand-in wind and solar series for the new units.
+- [`build_ties`](@ref) writes hourly limits on New York's ties from GenX's flows.
+- [`build_neighbors`](@ref) writes the generators and load shares of New England, PJM and Ontario, for ACORN's option
+  `neighbors: "modeled"`.
+
+The same functions run from the shell as `julia --project=. -m GenXTools <command>` ([`GenXTools.run_command`](@ref)).
 """
 module GenXTools
 

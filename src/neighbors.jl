@@ -1,14 +1,14 @@
-# ISO-NE, PJM and IESO as load and generators on their external buses, for ACORN's "neighbors": "nodes" option. The
-# method is in the docstring of `build_neighbors`.
+# ISO-NE, PJM and IESO as load and generators on their external buses, for ACORN's option
+# `neighbors: "modeled"`. The docstring of `build_neighbors` describes the tables.
 
 """
-The region of each GenX neighbor zone: NENG_Rest (1) is ISONE, PJM_East (10) and PJM_Rest (11) keep their names, and
-IESO (13) is IESO.
+The region of each GenX neighbor zone: `NENG_Rest` (1) is ISONE, `PJM_East` (10) and `PJM_Rest` (11) keep their names,
+and IESO (13) is IESO.
 """
 const NEIGHBOR_ZONES = Dict(1 => "ISONE", 10 => "PJM_East", 11 => "PJM_Rest", 13 => "IESO")
 """
-Each region's external buses in ACORN's network, in the order the files list them; a bus's zone in bus_config.csv is
-its region. PJM_East has Branchburg (124) and Linden (125), and PJM_Rest Juniata (132), Homer City (134) and East
+Each region's external buses in ACORN's network, in the order the files list them; a bus's zone in `bus_config.csv` is
+its region. `PJM_East` has Branchburg (124) and Linden (125), and `PJM_Rest` Juniata (132), Homer City (134) and East
 Towanda (138).
 """
 const NEIGHBOR_BUSES = ["ISONE" => [21, 29, 35], "IESO" => [100, 102, 103], "PJM_East" => [124, 125],
@@ -32,8 +32,8 @@ function fuel_column(fuel_columns, region, fuel)
     return fuel == "gas" ? NEIGHBOR_GAS_COLUMN[region] : NEIGHBOR_COAL_COLUMN
 end
 
-"""Check `fuel_columns` (`build_neighbors`): it is an error if it names a region other than ISONE, IESO, PJM_East or
-PJM_Rest, a fuel other than "gas" or "coal", or a column that is blank or not a string."""
+"""Check `fuel_columns` (`build_neighbors`): it is an error if it names a region other than ISONE, IESO, `PJM_East` or
+`PJM_Rest`, a fuel other than "gas" or "coal", or a column that is blank or not a string."""
 function check_fuel_columns(fuel_columns)
     regions = first.(NEIGHBOR_BUSES)
     for (region, columns) in fuel_columns
@@ -51,13 +51,12 @@ end
 const NEIGHBOR_PREFIX = r"^(NENG_Rest|PJM_East|PJM_Rest|IESO)_"
 """
 Thermal technologies: (pattern found in the technology name, (UnitType, FuelType, heat rate in MMBtu/MWh, fuel price
-column, constant marginal cost COST_1 in \$/MWh)), tried in order. The columns "gas" and "coal" stand for the region's
-gas and coal columns (`fuel_column`), and `nothing` for none. Hydrogen and nuclear units have no heat rate, fuel price
-column or cost here (`nothing`); `build_neighbors` takes each one's heat rate from its GenX resource. A hydrogen unit's
-COST_1 is that heat rate times the GenX case's hydrogen price (`hydrogen_costs`; docs/design/neighbors.md),
-and a nuclear unit's is GenX's fuel price times heat rate plus variable O&M, as for New York's (`nuclear_costs`). The
-other values are not GenX's: they are those of neighbors.py, the script `build_neighbors` ports (written for a set of
-test runs), which does not give their source.
+column, constant marginal cost `COST_1` in \\\$/MWh)), tried in order. The columns "gas" and "coal" stand for the
+region's gas and coal columns (`fuel_column`), and `nothing` for none. Hydrogen and nuclear units have no heat rate,
+fuel price column or cost here (`nothing`); `build_neighbors` takes each one's heat rate from its GenX resource. A
+hydrogen unit's `COST_1` is that heat rate times the GenX case's hydrogen price (`hydrogen_costs`;
+docs/design/neighbors.md), and a nuclear unit's is GenX's fuel price times heat rate plus variable O&M, as for New
+York's (`nuclear_costs`). The other values are not GenX's: they are assumptions, with no recorded source.
 """
 const NEIGHBOR_THERMAL = [
     (r"naturalgas_hframe_cc_95_ccs", ("Combined Cycle CCS", "Natural Gas", 7.5, "gas", 0.0)),
@@ -73,7 +72,7 @@ const NEIGHBOR_THERMAL = [
     (r"hydrogen_.*_cc", ("Combined Cycle", "Hydrogen", nothing, nothing, nothing)),
 ]
 """The labels of thermal FuelTypes and UnitTypes in the names of the units that `merge_thermal` writes, such as
-ISONE_gas_cc_21. A FuelType's label is also its kind of resource for capacity credits (`neighbor_kind`)."""
+`ISONE_gas_cc_21`. A FuelType's label is also its kind of resource for capacity credits (`neighbor_kind`)."""
 const NEIGHBOR_FUEL_LABEL = Dict("Natural Gas" => "gas", "Coal" => "coal", "Uranium" => "nuclear",
                                  "Biomass" => "biomass", "Hydrogen" => "hydrogen")
 const NEIGHBOR_TYPE_LABEL = Dict("Combined Cycle" => "cc", "Combined Cycle CCS" => "cc_ccs",
@@ -130,11 +129,11 @@ const ADDED_FUEL_TYPE = Dict("gas" => "Natural Gas", "hydrogen" => "Hydrogen", "
 const ADDED_HEAT_RATE = first_match("naturalgas_fframe_ct", NEIGHBOR_THERMAL)[3]
 
 """The name of a combustion turbine that `build_neighbors` adds to a region at bus `bus` to meet its `FirmCapacity`,
-such as IESO_added_gas_ct_102."""
+such as `IESO_added_gas_ct_102`."""
 added_unit_name(region, fuel, bus) = "$(region)_added_$(fuel)_ct_$(bus)"
 
-"""A row of thermal_config.csv for a neighbor's unit of `P` MW at bus `bus`, with heat rate `rate` (MMBtu/MWh),
-constant cost `cost` (\$/MWh) and fuel price column `column` (`nothing` for none), no minimum output, and ramps that
+"""A row of `thermal_config.csv` for a neighbor's unit of `P` MW at bus `bus`, with heat rate `rate` (MMBtu/MWh),
+constant cost `cost` (\\\$/MWh) and fuel price column `column` (`nothing` for none), no minimum output, and ramps that
 cover its range in 10 minutes. `floor` holds a nuclear unit's output floors (practice and engineering)."""
 function thermal_row(name, region, zone, bus, lat, lon, unit, fuel, P, rate, cost, column; floor=nothing)
     return (Name=name, PTID=-1, zone=zone, UnitType=unit, FuelType=fuel, Latitude=lat, Longitude=lon, Pmax=P,
@@ -150,24 +149,30 @@ end
     FirmCapacity(region, requirement_mw, credit; credit_mw=Dict(), fuel="gas", fuel_price=nothing)
     FirmCapacity(region, settings::AbstractDict)
 
-A neighbor region's capacity requirement, which `build_neighbors` meets by adding combustion turbines
-(`firm_additions`). `requirement_mw` is the capacity credit (MW) the region needs in every season. `credit` maps each
-season, such as "summer" and "winter", to the credit of each kind of resource (`neighbor_kind`) as a fraction of its
-capacity (for storage, its power). `credit_mw` maps a season to kinds credited with a fixed MW instead, whatever the
-solution's capacity: a resource whose output ACORN takes from observed generation, such as IESO's hydro, or one outside
-the solution, such as imports. A kind named in `credit_mw` gets that MW in place of the credit for the solution's
-capacity of that kind; any other name, such as imports, adds its MW to the region's credit. Each season needs a credit
-for "gas", which the added turbines take whatever their fuel.
+A capacity requirement for one neighbor, which [`build_neighbors`](@ref) meets by adding combustion turbines.
 
-The added turbines burn `fuel`: "gas" (natural gas, at the region's weekly gas price, `fuel_column`),
-"hydrogen" (FuelType Hydrogen, at a constant cost: the heat rate times `fuel_price` in \$/MMBtu, or times the GenX
-case's hydrogen price without it) or "rng" (renewable natural gas, FuelType rng, at a constant cost, which needs
-`fuel_price`). From acorn-model/ACORN.jl#71 on, ACORN counts the rng turbines' CO2 as biogenic.
-It counts the hydrogen turbines' fuel as it does GenX's hydrogen units': as hydrogen, with no CO2, or as rng when
-ACORN's option hydrogen_fuel is "rng".
+# Arguments
+- `region`: `"ISONE"`, `"IESO"`, `"PJM_East"` or `"PJM_Rest"`.
+- `requirement_mw`: the capacity credit that the region needs in every season, in MW.
+- `credit`: a `Dict` from each season, such as `"summer"`, to a `Dict` from each kind of resource to its credit, as a
+  fraction of its capacity. The kinds are `nuclear`, `gas`, `hydrogen`, `biomass`, `coal`, `wind`, `solar`, `hydro` and
+  `storage`. Each season needs a credit for `gas`, which the added turbines take whatever their fuel.
+- `credit_mw`: a `Dict` from season to a `Dict` of fixed credits in MW: for a kind of resource, in place of its
+  fraction, or for something outside the solution, such as imports.
+- `fuel`: the turbines' fuel: `"gas"`, `"hydrogen"` or `"rng"` (renewable natural gas).
+- `fuel_price`: in dollars per MMBtu. `"rng"` needs it. For `"hydrogen"`, the default is the GenX case's price. Leave it
+  out for `"gas"`, which takes the region's gas price.
+- `settings`: a `Dict` with the keys `requirement_mw`, `credit`, `credit_mw`, `fuel` and `fuel_price`, as a JSON or TOML
+  file gives it.
 
-The Dict form takes the keys requirement_mw, credit, credit_mw (optional), fuel (optional) and fuel_price (optional),
-as a TOML or JSON table gives them.
+Each kind that the region has in GenX's solution needs a credit in every season, in `credit` or `credit_mw`.
+
+# Example
+```julia
+firm = GenXTools.FirmCapacity("IESO", 20_000,
+                              Dict("summer" => Dict("gas" => 0.9, "nuclear" => 0.9, "wind" => 0.1),
+                                   "winter" => Dict("gas" => 0.9, "nuclear" => 0.9, "wind" => 0.3)))
+```
 """
 struct FirmCapacity
     region::String
@@ -229,8 +234,8 @@ end
 
 The capacity credit (MW) of `firm.region`'s resources in `portfolio` (as `neighbor_portfolio` gives it) in each
 season of `firm` (a `FirmCapacity`), as a Dict from season to MW: each kind's capacity times its credit, or its fixed
-credit_mw. Technologies that `build_neighbors` leaves out get no credit. It is an error if the region has a kind with
-neither a credit nor a credit_mw in some season.
+`credit_mw`. Technologies that `build_neighbors` leaves out get no credit. It is an error if the region has a kind with
+neither a credit nor a `credit_mw` in some season.
 """
 function firm_credit(portfolio::AbstractDataFrame, firm::FirmCapacity)
     rows = portfolio[portfolio.region .== firm.region, :]
@@ -267,9 +272,9 @@ end
 """
     neighbor_shares(grid_dir)
 
-Each region's share of load and capacity at each of its external buses: columns region, bus_id and share. A bus's
-share is its tie rating over the sum of its region's. The tie rating is the summed rating_A of the AC branches in
-service between the bus and New York's buses, plus the Pmax of the links in hvdc_config.csv that end at it, whatever
+Each region's share of load and capacity at each of its external buses: columns region, `bus_id` and share. A bus's
+share is its tie rating over the sum of its region's. The tie rating is the summed `rating_A` of the AC branches in
+service between the bus and New York's buses, plus the Pmax of the links in `hvdc_config.csv` that end at it, whatever
 their status. Buses whose tie rating is 0 are left out.
 """
 function neighbor_shares(grid_dir::AbstractString)
@@ -295,7 +300,7 @@ end
     with_bus_shares(shares, path)
 
 `shares` (as `neighbor_shares` gives them), except that each region listed in the table at `path` takes the table's
-shares. The table has columns region, bus_id and share. Each listed region's shares must be at least 0 and sum to 1,
+shares. The table has columns region, `bus_id` and share. Each listed region's shares must be at least 0 and sum to 1,
 and each bus must be one of the region's external buses (`NEIGHBOR_BUSES`) and appear once; a region's buses missing
 from the table, and those with share 0, are left out. The rows keep `neighbor_shares`' order.
 """
@@ -339,8 +344,8 @@ end
 """
     case_hydrogen_price(case_dir)
 
-The hydrogen price (\$/MMBtu) of the GenX case in `case_dir`, from the hydrogen column of system/Fuels_data.csv. The
-file's first row (Time_Index 0) holds each fuel's CO2 emissions intensity rather than a price, and is skipped. It is
+The hydrogen price (\\\$/MMBtu) of the GenX case in `case_dir`, from the hydrogen column of `system/Fuels_data.csv`. The
+file's first row (`Time_Index` 0) holds each fuel's CO2 emissions intensity rather than a price, and is skipped. It is
 an error if the price is missing or changes over time.
 """
 function case_hydrogen_price(case_dir::AbstractString)
@@ -357,11 +362,11 @@ end
 """
     hydrogen_costs(case_dir, units)
 
-The heat rate (MMBtu/MWh) and COST_1 (\$/MWh) of each hydrogen unit in `units`, a list of (region, technology) pairs
-as `neighbor_portfolio` names them, from the GenX case in `case_dir`: a Dict from each pair to (heat rate, COST_1).
-The heat rate is the resource's Heat_Rate_MMBTU_per_MWh in resources/Thermal.csv. COST_1 is that heat rate times the
-case's hydrogen price in \$/MMBtu (`case_hydrogen_price`). ACORN prices New York's hydrogen units the same way
-(hydrogen_heat_rate times hydrogen_fuel_price, with no variable O&M). It is an error if the price is missing or
+The heat rate (MMBtu/MWh) and `COST_1` (\\\$/MWh) of each hydrogen unit in `units`, a list of (region, technology) pairs
+as `neighbor_portfolio` names them, from the GenX case in `case_dir`: a Dict from each pair to (heat rate, `COST_1`).
+The heat rate is the resource's `Heat_Rate_MMBTU_per_MWh` in resources/Thermal.csv. `COST_1` is that heat rate times the
+case's hydrogen price in \\\$/MMBtu (`case_hydrogen_price`). ACORN prices New York's hydrogen units the same way
+(`hydrogen_heat_rate` times `hydrogen_fuel_price`, with no variable O&M). It is an error if the price is missing or
 changes over time, or if a unit has no heat rate.
 """
 function hydrogen_costs(case_dir::AbstractString, units)
@@ -383,10 +388,10 @@ end
 """
     nuclear_costs(case_dir, units)
 
-The heat rate (MMBtu/MWh) and COST_1 (\$/MWh) of each nuclear unit in `units`, a list of (region, technology) pairs as
-`neighbor_portfolio` names them, from its resource in resources/Thermal.csv of the GenX case in `case_dir`: a Dict from
-each pair to (heat rate, COST_1), as `thermal_costs` computes them for New York's nuclear (fuel price times heat rate
-plus variable O&M). It is an error if a unit has no resource in Thermal.csv.
+The heat rate (MMBtu/MWh) and `COST_1` (\\\$/MWh) of each nuclear unit in `units`, a list of (region, technology) pairs
+as `neighbor_portfolio` names them, from its resource in resources/Thermal.csv of the GenX case in `case_dir`: a Dict
+from each pair to (heat rate, `COST_1`), as `thermal_costs` computes them for New York's nuclear (fuel price times heat
+rate plus variable O&M). It is an error if a unit has no resource in Thermal.csv.
 """
 function nuclear_costs(case_dir::AbstractString, units)
     path = joinpath(case_dir, "resources", "Thermal.csv")
@@ -403,14 +408,24 @@ function nuclear_costs(case_dir::AbstractString, units)
 end
 
 """
-    neighbor_portfolio(table; case_id=nothing, iteration=nothing, mga=nothing, restore_retired=String[])
+    neighbor_portfolio(table; case_id=nothing, iteration=nothing, mga=nothing, restore_retired=String[]) -> DataFrame
 
-The capacity of one GenX solution in the neighbor zones, by region and technology (the resource name without its
-zone): columns region, technology, mw (EndCap) and mwh (EndEnergyCap), sorted by region and technology.
-Resources of 0.5 MW or less are dropped. In a combined MGA table the solution is the least-cost one (MGA = Results)
-unless `mga` or `case_id` is given. In the regions listed in `restore_retired`, each resource also keeps the capacity
-GenX retired: mw is EndCap + RetCap and mwh EndEnergyCap + RetEnergyCap, so that a region where GenX could retire
-resources but not build them keeps its starting fleet.
+Read the capacity of the regions around New York from one GenX solution.
+
+# Arguments
+- `table`: a GenX case directory, or a combined table of many solutions.
+- `case_id`, `iteration`, `mga`: in a combined table, the solution to take. The default is the least-cost one
+  (`mga="Results"`).
+- `restore_retired`: regions whose resources keep the capacity that GenX retired.
+
+# Returns
+One row for each region and technology, sorted: `region`, `technology`, `mw` (power) and `mwh` (energy, for storage).
+Resources of 0.5 MW or less are left out.
+
+# Example
+```julia
+portfolio = GenXTools.neighbor_portfolio("<GenX case>")
+```
 """
 function neighbor_portfolio(table::AbstractString; case_id=nothing, iteration=nothing, mga=nothing,
                             restore_retired=String[])
@@ -452,7 +467,7 @@ end
 
 New York's mean load in each month as a run scales it, over New York's mean baseline load in the same month: columns
 month and factor (rounded to four decimals). The scaled load is base x baseline + res x ResStock + com x ComStock, with
-base, res and com from `scaling` and each series (load_<component>_<year>.csv in `load_dir`) summed over its zones;
+base, res and com from `scaling` and each series (`load_<component>_<year>.csv` in `load_dir`) summed over its zones;
 EV load is left out. Both means are over every hour of that month in `years`.
 
 With `growth`, a table of EFS's growth by region (`efs_growth`), each neighbor region gets its own factors instead,
@@ -460,13 +475,13 @@ which scale New York's growth in each component by the region's EFS growth relat
 
     factor_r(m) = 1 + (base - 1) g_other + res g_res R(m) / B(m) + com g_com C(m) / B(m)
 
-where g_c is the region's growth in component c (as a fraction of its total in EFS's base year) over New York's, and
-R(m), C(m) and B(m) are New York's mean ResStock, ComStock and baseline load in month m. With g_c = 1 the formula gives
-New York's factors. A region that `growth` lacks, such as IESO, takes New York's factors. The result then has columns
-region, month and factor, with 12 rows for each region in the order of `NEIGHBOR_BUSES`.
+where `g_c` is the region's growth in component c (as a fraction of its total in EFS's base year) over New York's, and
+R(m), C(m) and B(m) are New York's mean ResStock, ComStock and baseline load in month m. With `g_c` = 1 the formula
+gives New York's factors. A region that `growth` lacks, such as IESO, takes New York's factors. The result then has
+columns region, month and factor, with 12 rows for each region in the order of `NEIGHBOR_BUSES`.
 
 With `growth` a `GenXGrowth`, each region's factors scale its network load to the GenX case's demand month by month
-(`genx_factors`, with the same columns, and an add_mw column if the growth is additive in some region), and
+(`genx_factors`, with the same columns, and an `add_mw` column if the growth is additive in some region), and
 `load_dir`, `scaling` and `years` are not used.
 """
 function monthly_factors(load_dir::AbstractString, scaling, years::AbstractVector{<:Integer}; growth=nothing)
@@ -520,10 +535,20 @@ end
 """
     GenXGrowth(case_dir, neighbor_load; additive=String[])
 
-The `growth` argument of `monthly_factors` and `build_neighbors` whose factors scale each neighbor region's load to the
-GenX case's demand month by month (`genx_factors`). `case_dir` is the GenX case's directory, and `neighbor_load` the
-path of neighbor_load_2012.csv, the regions' network load in 2012 weather (the weather year of GenX's demand). The
-regions in `additive` get their growth to GenX's demand added to their load as a constant MW in each month instead.
+Growth of the neighbors' load to GenX's demand, for the argument `growth` of [`build_neighbors`](@ref).
+
+Each region's load gets a factor for each month: GenX's demand in the month over the region's load in 2012 weather, the
+weather year of GenX's demand.
+
+# Arguments
+- `case_dir`: the GenX case directory. Its `system/Demand_data.csv` must have all 8,760 hours of the year.
+- `neighbor_load`: the file `neighbor_load_2012.csv`, with the regions' load in 2012 weather in MW.
+- `additive`: regions whose growth is added as a constant MW in each month instead of a factor.
+
+# Example
+```julia
+growth = GenXTools.GenXGrowth("<GenX case>", "neighbor_load_2012.csv"; additive=["IESO"])
+```
 """
 struct GenXGrowth
     case_dir::String
@@ -542,31 +567,31 @@ region in the order of `NEIGHBOR_BUSES`. A region's factor in month m is the sum
 hours divided by the sum of its network load over the same hours. In other weather years ACORN applies the same
 factors to that year's network load, so the load keeps the network's variation with temperature.
 
-A region in `additive` instead has a factor of 1 and gets its growth as add_mw: GenX's demand in month m less the
+A region in `additive` instead has a factor of 1 and gets its growth as `add_mw`: GenX's demand in month m less the
 network load, summed over the month's hours and divided by their number (rounded to 0.1 MW). The table then has an
-add_mw column, 0 for the other regions, which ACORN adds to the region's load in every hour of the month
+`add_mw` column, 0 for the other regions, which ACORN adds to the region's load in every hour of the month
 (acorn-model/ACORN.jl#70 on). In 2012 weather the month's energy is the same either way, but scaling
 grows the load's hourly variation with it, while added growth leaves it as large as in the network load. Within a
 month, adding positive growth gives a lower peak than scaling the load, and suits growth that varies little over the
 day or with the weather, as from industry, data centers and managed EV charging. It is an error if the added growth
 would make the region's load in 2012 weather negative in some hour.
 
-`case_dir` is a GenX case whose system/Demand_data.csv has all 8760 hours of the year. `neighbor_load` is
-neighbor_load_2012.csv as acorn-model/NYLoadModel.jl writes it: a datetime column (UTC, on the 2019 calendar),
+`case_dir` is a GenX case whose `system/Demand_data.csv` has all 8760 hours of the year. `neighbor_load` is
+`neighbor_load_2012.csv` as acorn-model/NYLoadModel.jl writes it: a datetime column (UTC, on the 2019 calendar),
 then each region's load in MW. A month's hours are the rows of `neighbor_load` whose datetime falls in it, which are
-the hours that ACORN applies the month's factor to. Row k of Demand_data.csv is taken as the hour of row k of
+the hours that ACORN applies the month's factor to. Row k of `Demand_data.csv` is taken as the hour of row k of
 `neighbor_load`. Both sums then cover the same hours, so ACORN's neighbor load in 2012 weather equals GenX's demand in
 each month and over the year (to the factors' rounding).
 
-GenX's demand is gross of distributed PV, which the case has as a resource (distributed_generation, written to the
-run's renewable_config.csv as distributed_pv); New York's load levels are fitted to the same gross demand. GenX's
+GenX's demand is gross of distributed PV, which the case has as a resource (`distributed_generation`, written to the
+run's `renewable_config.csv` as `distributed_pv`); New York's load levels are fitted to the same gross demand. GenX's
 demand also includes the regions' EV charging, so a run with these factors should not add the neighbors' EV load.
 
 GenX's hours are local standard time and ACORN's UTC. GenX's US zones follow 2012's calendar (29 February kept, 31
 December dropped) and ACORN's series follow 2019's, so matching rows moves the ends of each month by five hours and,
-from March on, by a day. Dating GenX's hours by 2012's calendar in local time instead would change a month's factor
-by 1.5% at most (docs/design/neighbors.md). GenX's IESO demand (zone 13) follows neither calendar: its hourly profile lines up
-with ACORN's IESO series five hours later, but its weekends fall where a year starting on a Saturday would put them,
+from March on, by a day. Dating GenX's hours by 2012's calendar in local time instead would change a month's factor by
+1.5% at most (docs/design/neighbors.md). GenX's IESO demand (zone 13) follows neither calendar: its hourly profile lines
+up with ACORN's IESO series five hours later, but its weekends fall where a year starting on a Saturday would put them,
 and its daily means follow the network's days of 2012 much less closely than the US zones' do. The factors still give
 ACORN's IESO load GenX's monthly energy, but GenX's IESO days do not correspond to 2012's.
 """
@@ -652,8 +677,8 @@ end
 name_label(table, x) = get(table, x, replace(lowercase(x), r"\W+" => "_"))
 
 """The name of the unit that `merge_thermal` writes for a region's units of FuelType `fuel` and UnitType `unit_type` at
-bus `bus`, such as ISONE_gas_cc_21; a type whose label is the fuel's (nuclear) is not repeated, as in
-IESO_nuclear_102."""
+bus `bus`, such as `ISONE_gas_cc_21`; a type whose label is the fuel's (nuclear) is not repeated, as in
+`IESO_nuclear_102`."""
 function type_unit_name(region, fuel, unit_type, bus)
     f, t = name_label(NEIGHBOR_FUEL_LABEL, fuel), name_label(NEIGHBOR_TYPE_LABEL, unit_type)
     return t == f ? "$(region)_$(f)_$(bus)" : "$(region)_$(f)_$(t)_$(bus)"
@@ -663,11 +688,11 @@ end
     merge_thermal(thermal)
 
 One unit for each region, bus, FuelType and UnitType of the neighbors' thermal table `thermal` (as `build_neighbors`
-builds it), named by `type_unit_name`, such as ISONE_gas_cc_21: a bus's gas combined cycles become one unit and its gas
-combustion turbines another. Gas steam units count as combustion turbines (`MERGED_UNIT_TYPE`); the steam units of
-other fuels keep their UnitType. Pmax, Pmin and the ramps are summed (`MERGED_SUM`); heat rates and COST_1 are averaged
-weighted by Pmax (`MERGED_MEAN`). The units of a group share one fuel_price_column. The rows are sorted by region (in
-the order of `NEIGHBOR_BUSES`), bus, FuelType and UnitType.
+builds it), named by `type_unit_name`, such as `ISONE_gas_cc_21`: a bus's gas combined cycles become one unit and its
+gas combustion turbines another. Gas steam units count as combustion turbines (`MERGED_UNIT_TYPE`); the steam units of
+other fuels keep their UnitType. Pmax, Pmin and the ramps are summed (`MERGED_SUM`); heat rates and `COST_1` are
+averaged weighted by Pmax (`MERGED_MEAN`). The units of a group share one `fuel_price_column`. The rows are sorted by
+region (in the order of `NEIGHBOR_BUSES`), bus, FuelType and UnitType.
 """
 function merge_thermal(thermal::AbstractDataFrame)
     nrow(thermal) == 0 && return thermal
@@ -694,14 +719,14 @@ function merge_thermal(thermal::AbstractDataFrame)
     return rows
 end
 
-"""The name of the unit that `merge_storage` writes for a region's storage at bus `bus`, such as ISONE_storage_21."""
+"""The name of the unit that `merge_storage` writes for a region's storage at bus `bus`, such as `ISONE_storage_21`."""
 storage_unit_name(region, bus) = "$(region)_storage_$(bus)"
 
 """
     merge_storage(storage)
 
 One storage unit for each bus of the neighbors' storage table `storage` (as `build_neighbors` builds it), named by
-`storage_unit_name`, such as PJM_Rest_storage_134, with the bus's summed power (EndCap) and energy (EndEnergyCap): its
+`storage_unit_name`, such as `PJM_Rest_storage_134`, with the bus's summed power (EndCap) and energy (EndEnergyCap): its
 batteries and pumped storage become one unit. The table has no other parameters to merge, since ACORN builds every
 neighbor storage unit with New York's efficiency and costs; the other columns are the bus's. The rows are sorted by
 region (in the order of `NEIGHBOR_BUSES`) and bus.
@@ -722,78 +747,52 @@ function merge_storage(storage::AbstractDataFrame)
 end
 
 """
-    build_neighbors(table, run_dir; mga=nothing, iteration=nothing, case_id=nothing, load_dir, years,
-                    bus_shares=nothing, genx_case=nothing, growth=nothing, thermal="units", storage="units",
-                    restore_retired=String[], firm=FirmCapacity[])
+    build_neighbors(table, run_dir; load_dir, years, mga=nothing, iteration=nothing, case_id=nothing,
+                    genx_case=nothing, bus_shares=nothing, growth=nothing, thermal="units", storage="units",
+                    restore_retired=String[], firm=FirmCapacity[], fuel_columns=Dict()) -> DataFrame
 
-Write a run's config/neighbors/ for ACORN's `"neighbors": "nodes"` option, which represents ISO-NE, PJM and IESO by
-load and generators on their external buses: the regions' generators, each region's load shares over its buses, and
-the monthly factors for their load. ACORN reads the neighbors' hourly load and capacity factors from other files.
-Hydro-Quebec (GenX zone 12) is not written; ACORN keeps it as a Source.
+Write the tables of a run's `config/neighbors/`, for ACORN's option `neighbors: "modeled"`.
 
-`table` is an MGA combined capacity table (combined_capacity_multIter_<p>.csv) or a GenX case directory. In a combined
-table the solution is the least-cost one (MGA = Results) unless `mga` ("Min" or "Max") and `iteration`, or `case_id`,
-choose another. `run_dir` is an ACORN run, such as one written by `build_run`: its config/grid/ gives the ties and
-coordinates of the external buses (`NEIGHBOR_BUSES`), and its simulation.json the load scaling. The regions, labeled
-ISONE, PJM_East, PJM_Rest and IESO in the files, are GenX's neighbor zones: NENG_Rest (zone 1) is ISONE, PJM_East and
-PJM_Rest are zones 10 and 11, and IESO is zone 13. Each external bus's zone in the run's bus_config.csv must be its
-region. Each region's capacity is summed by technology, leaving out resources of 0.5 MW or less, and split over the
-region's external buses in the same shares as its load. The shares follow the buses' tie ratings, except in the
-regions listed in the table at `bus_shares` (columns region, bus_id and share), each of which takes the table's
-shares (`with_bus_shares`). A unit is named <region>_<technology>_<bus>, such as PJM_East_battery_moderate_0_124.
+With that option, New England, PJM and Ontario have their own load, generators and storage. The tables hold each
+region's units from GenX, the shares of its load at each bus, and monthly factors for its load. The guide page "Modeled
+neighbors" explains the choices. The regions' hourly series come from other packages.
 
-In the regions listed in `restore_retired`, each resource also keeps the capacity GenX retired (`neighbor_portfolio`).
-For each region's `FirmCapacity` in `firm`, combustion turbines are added where the region's capacity credit falls
-short of its requirement (`firm_additions`), split over its buses in its load shares and named by `added_unit_name`,
-such as IESO_added_gas_ct_102. They are never merged with other units. Their heat rate is a new F-frame gas
-turbine's (`ADDED_HEAT_RATE`); gas turbines take the region's gas price column, and hydrogen and rng turbines a
-constant COST_1 (`FirmCapacity`).
+# Arguments
+- `table`: a GenX case directory, or a combined table of many solutions.
+- `run_dir`: the ACORN run's folder. Its `config/grid/` and `simulation.json` must exist.
+- `load_dir`: the folder with New York's load series, `load_baseline_<year>.csv`, `load_resstock_<year>.csv` and
+  `load_comstock_<year>.csv`. Not used if `growth` is a [`GenXTools.GenXGrowth`](@ref).
+- `years`: the years of those series, such as `1982:2019` or `[1983]`.
 
-Writes to <run_dir>/config/neighbors/:
-- loads.csv: region, bus_id and share (`neighbor_shares`). A bus's tie rating is the summed rating_A of the AC
-  branches in service between it and New York's buses, plus the Pmax of the links in hvdc_config.csv that end at it;
-  its share is its tie rating over the sum of its region's, or the share `bus_shares` gives it. Buses whose share is 0
-  are left out.
-- thermal_config.csv: the columns of config/gen/thermal_config.csv plus region, fuel_price_column, floor_practice and
-  floor_engineering. Heat rates and costs of all but hydrogen and nuclear units are defaults by technology
-  (`NEIGHBOR_THERMAL`), since GenX's capacity table gives neither. Hydrogen and nuclear units take their heat rate from
-  the GenX case's resources/Thermal.csv. A hydrogen unit's COST_1 is that heat rate times the case's hydrogen price
-  (`hydrogen_costs`), and a nuclear unit's is GenX's fuel price times heat rate plus variable O&M (`nuclear_costs`). The
-  case is `genx_case`, or `table` when it is a case directory; a solution with either in a neighbor zone and no case is
-  an error. A nuclear unit's floor_practice and floor_engineering are its region's output floors, as fractions of
-  available capacity (`nuclear_floors`); other units' are empty. Gas and coal units take their price from a column of
-  ACORN's weekly fuel prices (`fuel_column`): the one `fuel_columns` gives for the region and fuel, or by default NG_K
-  in ISO-NE and NG_A2E in PJM_East, PJM_Rest and IESO for gas, and coal_NY for coal. `fuel_columns` is a Dict from
-  region to a Dict from "gas" or "coal" to a column name, as a TOML table gives it. Nuclear, biomass and hydrogen units
-  have a constant COST_1 and no fuel price column. Pmin is 0, the 10-, 30- and 60-minute ramps equal Pmax, and
-  maxRampAgc is a tenth of it. With `thermal = "type"`, each region's units of one FuelType and UnitType at a bus are
-  merged into one (`merge_thermal`), for an approximate merit order with fewer units; `"units"`, the default, keeps one
-  unit per technology and bus.
-- renewable_config.csv: onshore and offshore wind, and utility and distributed solar. The kind column is ACORN's wind
-  or solar, and the technology column the specific technology (onshore_wind, offshore_wind, utility_pv or
-  distributed_pv), for the unit's capacity factors.
-- hydro_config.csv: conventional and small hydro, with is_small.
-- storage_config.csv: batteries and pumped storage. EndEnergyCap is GenX's; where GenX's is 0, it is 8 hours of
-  EndCap for pumped storage and 4 hours for batteries. With `storage = "bus"`, each bus's storage units are merged
-  into one, with their summed power and energy (`merge_storage`); `"units"`, the default, keeps one unit per
-  technology and bus.
-- monthly_factors.csv: month and factor (`monthly_factors`). The factor is New York's mean load in that month as the
-  run scales it, over its mean baseline load in the same month, both over the hours of `years`. The scaled load is
-  the baseline, ResStock and ComStock series in `load_dir` weighted by load_scaling's base, res and com; EV load is
-  left out. With `growth` (a table from `efs_growth`), the file has columns region, month and factor instead, and
-  each region's factors scale New York's growth in other load, ResStock and ComStock by the region's EFS growth in
-  them relative to New York's; IESO, which EFS does not cover, takes New York's factors. With `growth` a `GenXGrowth`,
-  the file has the same columns, and each region's factors scale its network load in 2012 weather to the GenX case's
-  demand in each month (`genx_factors`); `load_dir` and `years` are then not used. If the `GenXGrowth` makes some
-  regions' growth additive, the file also has the column add_mw (`genx_factors`).
+The solution:
+- `mga`, `iteration`, `case_id`: in a combined table, the solution to take. The default is the least-cost one.
+- `genx_case`: the GenX case with the heat rates and costs of nuclear and hydrogen units. Needed if `table` is a
+  combined table and a region has either.
+- `restore_retired`: regions whose resources keep the capacity that GenX retired.
+- `firm`: a [`GenXTools.FirmCapacity`](@ref) for each region that needs a minimum capacity.
 
-Technologies that fit none of these files, such as rooftop PV and flexible demand, are left out and listed in the
-summary. A file with no units holds only an empty line, without a header.
+Load and buses:
+- `growth`: `nothing` for New York's growth in every region, a table from [`GenXTools.efs_growth`](@ref), or a
+  [`GenXTools.GenXGrowth`](@ref).
+- `bus_shares`: a CSV file with the columns `region`, `bus_id` and `share`. The regions it lists take its shares. The
+  others are split in proportion to the ratings of their buses' lines to New York.
 
-Returns a one-row DataFrame: run (the name of `run_dir`), thermal_mw, renewable_mw, hydro_mw and storage_mw (the MW
-written, rounded to whole MW), skipped (each technology left out, with its region and MW; technologies whose names
-differ only in their trailing number share one entry, with the MW of the last) and added_mw (the MW of the turbines
-added for `firm`, which thermal_mw includes).
+Units:
+- `thermal`: `"units"` for one unit for each technology and bus, or `"type"` for one for each fuel and unit type at a
+  bus.
+- `storage`: `"units"` for one unit for each technology and bus, or `"bus"` for one at each bus.
+- `fuel_columns`: a `Dict` from region to a `Dict` from `"gas"` or `"coal"` to a column of ACORN's fuel price file. The
+  defaults are `NG_K` for gas in New England, `NG_A2E` for gas elsewhere, and `coal_NY` for coal.
+
+# Returns
+One row: `run`, the MW written (`thermal_mw`, `renewable_mw`, `hydro_mw`, `storage_mw`), `skipped` (technologies that
+were left out, with their MW) and `added_mw` (the turbines added for `firm`, which `thermal_mw` includes).
+
+# Example
+```julia
+using GenXTools
+build_neighbors("<GenX case>", "<ACORN.jl>/runs/my_run"; load_dir="<ACORN.jl>/time_series/historical", years=[1983])
+```
 """
 function build_neighbors(table::AbstractString, run_dir::AbstractString; mga::Union{Nothing,AbstractString}=nothing,
                          iteration::Union{Nothing,Integer}=nothing, case_id::Union{Nothing,AbstractString}=nothing,

@@ -9,8 +9,8 @@ const EARTH_RADIUS_KM = 6371.0
 """
     read_buses(run_dir)
 
-NY buses of a run: bus_id, name, zone, latitude, longitude, pool and load (the bus's baseline load_MW in
-config/load/load_baseline_config.csv, 0 for a bus with no load).
+NY buses of a run: `bus_id`, name, zone, latitude, longitude, pool and load (the bus's baseline `load_MW` in
+`config/load/load_baseline_config.csv`, 0 for a bus with no load).
 """
 function read_buses(run_dir::AbstractString)
     b = read_table(joinpath(run_dir, "config", "grid", "bus_config.csv"); types=Dict("zone" => String))
@@ -46,7 +46,7 @@ function spread(total::Real, buses::AbstractDataFrame, weights=nothing)
     return collect(buses.bus_id), total .* w ./ s
 end
 
-"""Split `total` in proportion to a reference capacity per bus (a Dict bus_id => MW), or evenly if the reference has
+"""Split `total` in proportion to a reference capacity per bus (a Dict `bus_id` => MW), or evenly if the reference has
 no capacity at these buses."""
 by_reference(total::Real, buses::AbstractDataFrame, reference_mw::AbstractDict) =
     spread(total, buses, [Float64(get(reference_mw, b, 0.0)) for b in buses.bus_id])
@@ -68,7 +68,7 @@ function haversine_km(lat1::Real, lon1::Real, lat2::Real, lon2::Real)
     return 2 * EARTH_RADIUS_KM * c_asin(sqrt(a))
 end
 
-"""bus_id of the bus nearest each point, by great-circle distance, and the distance (km)."""
+"""`bus_id` of the bus nearest each point, by great-circle distance, and the distance (km)."""
 function nearest(latitude::AbstractVector, longitude::AbstractVector, buses::AbstractDataFrame)
     ids, km = Int[], Float64[]
     for (lat, lon) in zip(latitude, longitude)

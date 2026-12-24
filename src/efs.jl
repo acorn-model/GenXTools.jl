@@ -8,8 +8,8 @@
 # lie mostly in each, with no fractions of states. IESO has no EFS profiles: EFS covers the 48 contiguous states,
 # without Canada and without the District of Columbia, which has no rows of its own in EFS's files.
 
-"""The states (postal codes) whose EFS profiles stand for each neighbor region. PJM_East is New Jersey, Delaware and
-Maryland (and the District of Columbia, which EFS does not list separately); PJM_Rest is Pennsylvania, Ohio, West
+"""The states (postal codes) whose EFS profiles stand for each neighbor region. `PJM_East` is New Jersey, Delaware and
+Maryland (and the District of Columbia, which EFS does not list separately); `PJM_Rest` is Pennsylvania, Ohio, West
 Virginia, Virginia and Illinois. IESO has none."""
 const EFS_STATES = ["ISONE" => ["CT", "MA", "ME", "NH", "RI", "VT"], "PJM_East" => ["NJ", "DE", "MD"],
                     "PJM_Rest" => ["PA", "OH", "WV", "VA", "IL"]]
@@ -54,14 +54,32 @@ function efs_energy(path::AbstractString, years)
 end
 
 """
-    efs_growth(dir, electrification, technology, year; base_year=EFS_BASE_YEAR, states=EFS_STATES)
+    efs_growth(dir, electrification, technology, year; base_year=2018, states=EFS_STATES) -> DataFrame
 
-The growth of New York's and each neighbor region's load in one EFS scenario, from `base_year` to `year`, by
-component. Reads each state's profiles from `dir` (`efs_path`): New York's and those of the regions in `states`
-(pairs of region and states, `EFS_STATES` by default), each region summed over its states. Returns a DataFrame with
-columns region (NY first, then the regions in order), base_twh (the region's EFS energy in `base_year`) and other,
-res, com and ev: each component's increase in energy from `base_year` to `year`, as a fraction of the region's total
-in `base_year` (`EFS_COMPONENTS` gives the components).
+Compute the growth of New York's and each neighbor's load in a scenario of the Electrification Futures Study (EFS).
+
+The table is the argument `growth` of [`build_neighbors`](@ref) for growth from EFS.
+
+# Arguments
+- `dir`: the folder with EFS's hourly profiles by state, `efs_<electrification>_<technology>_<state>.csv`, as
+  NYLoadModel.jl's command `download-efs` writes them.
+- `electrification`: the scenario's level of electrification, such as `"High"`.
+- `technology`: the scenario's level of technology, such as `"Moderate"`.
+- `year`: the EFS year to grow to: 2020, 2024, 2030, 2040 or 2050.
+- `base_year`: the EFS year to grow from.
+- `states`: pairs of a region and its states.
+
+# Returns
+One row for New York (`NY`) and each region:
+- `base_twh`: the energy in `base_year`.
+- `other`, `res`, `com`, `ev`: the increase to `year` in each part of the load, as a fraction of `base_twh`. `res` and
+  `com` are heating, cooling and water heating in homes and in commercial buildings, `ev` is light-duty vehicles, and
+  `other` is the rest.
+
+# Example
+```julia
+growth = GenXTools.efs_growth("<EFS folder>", "High", "Moderate", 2040)
+```
 """
 function efs_growth(dir::AbstractString, electrification::AbstractString, technology::AbstractString, year::Integer;
                     base_year::Integer=EFS_BASE_YEAR, states=EFS_STATES)

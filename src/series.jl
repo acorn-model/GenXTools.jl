@@ -1,4 +1,4 @@
-# Stand-in hourly series for a run written by build_run, until the weather repository computes them from weather.
+# Stand-in hourly series for a run written by build_run, until its own series are computed from weather data.
 
 """The reference-run config file of each kind of unit that needs a series, and the series file it reads."""
 const SERIES_FILES = ["wind_config.csv" => "wind", "solar_upv_config.csv" => "solar", "solar_dpv_config.csv" => "solar"]
@@ -7,20 +7,33 @@ const SERIES_FILES = ["wind_config.csv" => "wind", "solar_upv_config.csv" => "so
 first_header(path::AbstractString) = String(split(readline(path), ",")[1])
 
 """
-    borrow_series(run, reference, timeseries, years, out_dir)
+    borrow_series(run, reference, timeseries, years, out_dir) -> DataFrame
 
-Stand-in wind and solar series for a run written by `build_run`.
+Copy stand-in wind and solar series for the units of a new run, so that it can run before their own series exist.
 
-ACORN looks up each wind, solar and hydro unit's capacity-factor series by Name in wind_<year>.csv, solar_<year>.csv
-and hydro_<year>.csv of its TIMESERIES_DIR. New units from `build_run` have names those files lack. For each wind and
-solar unit in sites.csv, this copies the series of the reference-run unit of the same kind (wind_config,
-solar_upv_config or solar_dpv_config) that is nearest by great-circle distance, choosing among reference units in the
-same pool when the pool has any. The copied series is for the reference unit's site, not the new one; it only lets a
-run go ahead. Hydro units keep the reference run's names, so hydro_<year>.csv is linked as it is.
+Each wind and solar unit takes the series of the reference run's nearest unit of the same kind (wind, utility solar or
+distributed solar), in the same GenX zone if there is one. The series are those of another site, so use them only to
+test a run.
 
-Writes <out_dir>/wind_<year>.csv and solar_<year>.csv with one column per unit of the new run, links every other file
-of `timeseries` into `out_dir`, and writes <out_dir>/borrowed_series.csv (unit, the reference unit whose series it
-copies, distance in km). Returns that table.
+# Arguments
+- `run`: the folder of a run that [`build_run`](@ref) wrote.
+- `reference`: the reference run's folder.
+- `timeseries`: the folder with the reference run's hourly series.
+- `years`: the weather years, such as `[1983]`.
+- `out_dir`: the folder to write. Give it to ACORN as the run's series folder.
+
+# Returns
+One row per unit: `Name`, `file` (`wind` or `solar`), `config`, `borrowed` (the reference unit) and `km` (the distance
+to it). `borrowed_series.csv` has the same table.
+
+The function writes `wind_<year>.csv` and `solar_<year>.csv` to `out_dir`, and links the other files of `timeseries`
+there.
+
+# Example
+```julia
+GenXTools.borrow_series("<ACORN.jl>/runs/my_run", "<ACORN.jl>/runs/test_run", "<ACORN.jl>/time_series/historical",
+                        [1983], "<ACORN.jl>/runs/my_run/time_series")
+```
 """
 function borrow_series(run::AbstractString, reference::AbstractString, timeseries::AbstractString, years,
                        out_dir::AbstractString)

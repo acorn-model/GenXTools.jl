@@ -1,10 +1,11 @@
-# Hourly import and export caps for ACORN's interconnect Sources, from GenX's least-cost external flows, or fixed
+# Hourly import and export limits for ACORN's fixed-price ties, from GenX's least-cost external flows, or fixed
 # limits for the ties GenX's network lacks. The method is in the docstring of `build_ties`.
 
 """GenX zones z2 to z9 (the eight NY zones) in the least-cost run's Network.csv."""
 const NY_GENX_ZONES = 2:9
-# GenX's hours are the 8,760 hours of 2012 from 1 January (EST), so they include 29 February and end on 30 December.
-# The Python package dated them on a 365-day year (as a first day of 1 January 2001 does), a day late from 29 February.
+# GenX's hours are the 8,760 hours of 2012 from 1 January (EST), so they include 29 February and end on 30 December. The
+# earlier Python version dated them on a 365-day year (as a first day of 1 January 2001 does), a day late from 29
+# February.
 const GENX_FIRST_DAY = Date(2012, 1, 1)
 const SEASON = Dict(12 => "DJF", 1 => "DJF", 2 => "DJF", 3 => "MAM", 4 => "MAM", 5 => "MAM", 6 => "JJA", 7 => "JJA",
                     8 => "JJA", 9 => "SON", 10 => "SON", 11 => "SON")
@@ -122,11 +123,11 @@ end
 """
     tie_caps(gx, day_map, sources, tie_map; fixed=nothing)
 
-Hourly import and export caps (MW, local hours) for each Source. A Source's row in `tie_map` either names GenX lines,
-whose summed flow times `share` sets its caps in each hour, or gives fixed limits (`fixed_import_mw` and
-`fixed_export_mw`) for every hour, for a tie that GenX's network lacks. `fixed` maps a Source name to a cap in MW that
-replaces GenX's flows or the row's fixed limits in every hour, for imports and exports alike (for a sensitivity run).
-Every cap is held to the Source's static limit.
+Hourly import and export limits (MW, local hours) for each tie. A tie's row in `tie_map` either names GenX lines, whose
+summed flow times `share` sets its limits in each hour, or gives fixed limits (`fixed_import_mw` and `fixed_export_mw`)
+for every hour, for a tie that GenX's network lacks. `fixed` maps a tie's name to a limit in MW that replaces GenX's
+flows or the row's fixed limits in every hour, for imports and exports alike (for a sensitivity run). Every hourly limit
+is held to the tie's own limit.
 """
 function tie_caps(gx, day_map::AbstractDataFrame, sources::AbstractDataFrame, tie_map::AbstractDataFrame;
                   fixed=nothing)
@@ -166,40 +167,50 @@ min_hour(x::AbstractMatrix) = argmin(vec(sum(x; dims=1))) - 1
 
 """
     build_ties(genx_dir, run_dir, ts_dir, year, out_dir; label=nothing, norm_peak=nothing, offset=-5,
-               tie_map_path=nothing, window=45, fixed=nothing)
+               tie_map_path=nothing, window=45, fixed=nothing, genx_first_day=Date(2012, 1, 1))
+        -> (caps, day_map, summary)
 
-Hourly import and export caps for ACORN's interconnect Sources, from GenX's least-cost external flows, or from the
-tie map's fixed limits for ties that GenX's network lacks.
+Write hourly import and export limits for New York's ties, from the flows in a GenX solution.
 
-GenX solves representative days (30 in the inputs_p3 study). For each day of an ACORN weather year this picks the GenX
-day whose normalized New
-York net-load profile is closest among those within +-45 calendar days (`window`), and gives each Source mapped to
-GenX lines the flow on those lines in that hour:
-    import cap = min(static import, max(f, 0)),  export cap = min(static export, max(-f, 0)),
-where f is the mapped GenX flow into New York (MW). The map is src/data/genx_tie_map.csv, one row per Source: either
-GenX lines whose flows are summed and this Source's share of the sum, or fixed import and export limits for every
-hour, for a tie that GenX's network lacks (in the default map, the HTP, Linden VFT and Ramapo ties;
-docs/design/transmission.md). `fixed` (a Dict Source => MW) gives a Source one cap in both directions in every hour,
-in place of GenX's flows or the map's fixed limits, for sensitivity runs.
+Each day of the weather year is matched to one of GenX's representative days: the one with the most similar hourly load
+in New York, among those within `window` calendar days. In each hour, a tie's limits come from the flow `f` into New
+York on its GenX lines, and stay within the tie's limits in the run's `external_interconnects.csv`:
+- import limit: `min(import limit of the tie, max(f, 0))`
+- export limit: `min(export limit of the tie, max(-f, 0))`
 
-Load used for matching. GenX's Demand_data is New York net load (distributed PV is netted out). The ACORN load is built
-as FULL_SIMULATION.jl builds it: sum over components of scaling x zone series (participation factors sum to 1 in each
-zone), minus distributed PV and small hydro. Each is divided by a reference peak: GenX by its own annual peak, ACORN by
-`norm_peak`: the median annual peak of the historical years' load, the same constant for every climate and every run,
-so that a warmer year's days match GenX's higher-load days. The peak is taken from the gross load (not net of
-distributed PV or small hydro), which doesn't depend on a run's distributed PV. New York's annual peaks fall on winter
-evenings, so the two differ little: 47,316 MW gross against 46,976 MW net for the least-cost run over 1982-2019.
+A tie that GenX's network lacks takes the same limit in every hour, from the table of ties.
 
-Time zones. GenX hours are local standard time (its NY demand bottoms out at hour 4); ACORN's are UTC. ACORN's load is
-shifted by `offset` (GenX local time minus UTC, default -5) before matching, and the caps shifted back. The hour of
-minimum mean load in both, after the shift, is printed as a check. GenX's days are dated from `genx_first_day`
-(default 1 January 2012, GenX's weather year), so from March they are a day earlier than on a 365-day year.
+# Arguments
+- `genx_dir`: a GenX case directory with `results/` and `system/`.
+- `run_dir`: the ACORN run's folder.
+- `ts_dir`: the folder with the run's hourly series.
+- `year`: the weather year.
+- `out_dir`: the folder to write.
+- `label`: the label in the file names; the year if none is given.
+- `norm_peak`: the peak load, in MW, that the run's load is divided by before it is compared with GenX's, which is
+  divided by GenX's own annual peak. The default is the year's own peak. Use one value for all years, such as the median
+  annual peak of the historical years, so that a year with higher load matches GenX's days of higher load.
+- `offset`: GenX's local time minus UTC, in hours. ACORN's series are in UTC.
+- `tie_map_path`: a table of the GenX lines behind each tie, or its fixed limits, in place of the package's.
+- `window`: how many calendar days away a GenX day may be. It grows by 15 days at a time if there is none.
+- `fixed`: a `Dict` from a tie to one limit in MW, for every hour and both directions, such as
+  `Dict("Source_PJM_75" => 1500)`.
+- `genx_first_day`: the date of GenX's first hour.
 
-Writes to `out_dir`, for year label Y (`label`, default the year):
-  tie_limits_Y.csv         datetime (ACORN's 2019 calendar, UTC), then <Source>_import and <Source>_export in MW;
-  genx_day_map_Y.csv       local date -> GenX representative day, its calendar date, days apart, profile distance;
-  tie_limits_Y_summary.csv per Source: static caps, mean and max caps, hours with a zero cap.
-Returns (caps, day_map, summary).
+The run's load is the sum of its four load series, scaled by `load_scaling`, less distributed solar and small hydro.
+
+# Returns
+- `caps`: the hourly limits in MW, with the columns `<tie>_import` and `<tie>_export`.
+- `day_map`: the GenX day chosen for each day.
+- `summary`: each tie's own limits, and the mean and highest of its hourly limits.
+
+They are also written to `tie_limits_<label>.csv`, `genx_day_map_<label>.csv` and `tie_limits_<label>_summary.csv`. To
+use the limits, leave `label` out and set ACORN's option `tie_limits` to `"tie_limits_{year}.csv"`.
+
+# Example
+```julia
+caps, day_map, summary = GenXTools.build_ties("<GenX case>", "<ACORN.jl>/runs/my_run", "<series>", 1983, "<series>")
+```
 """
 function build_ties(genx_dir::AbstractString, run_dir::AbstractString, ts_dir::AbstractString, year::Integer,
                     out_dir::AbstractString; label=nothing, norm_peak=nothing, offset::Integer=-5,
