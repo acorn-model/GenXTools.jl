@@ -1,7 +1,8 @@
 # From a GenX solution to an ACORN run
 
 This page builds an ACORN run from a GenX solution and runs it. Steps 1, 2, 5 and 6 are enough for a first run. The
-others are optional.
+others are optional. The [tutorial](../notebooks/tutorial.ipynb) goes through most of the same steps from Julia, with a
+small synthetic GenX case.
 
 You need:
 

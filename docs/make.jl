@@ -8,15 +8,59 @@
 # src/data/README.md), so that they read the same on GitHub. This script copies them into docs/src, which git ignores,
 # and writes the site to docs/build. On GitHub Actions (.github/workflows/docs.yml) it also publishes the site to the
 # gh-pages branch.
+#
+# The tutorial is docs/tutorial.jl, a Literate.jl script. The build runs it, and writes its page with the output and
+# plots, and a notebook without output for readers to download. It needs an ACORN.jl checkout with its packages
+# instantiated, beside this repository or in the folder that the environment variable ACORN_DIR names. Two arguments
+# change what the script does:
+#
+#     julia --project=docs docs/make.jl draft      # build the site without running the tutorial's code
+#     julia --project=docs docs/make.jl notebook   # run the tutorial and write notebooks/tutorial.ipynb, with its
+#                                                  # output, which is committed so that GitHub shows it; no site
+#
+# Run the second after changing docs/tutorial.jl, and commit the notebook with it.
 
 # GenXTools and its dependencies load from the repository's environment; Documenter loads from this folder's.
 pushfirst!(LOAD_PATH, normpath(joinpath(@__DIR__, "..")))
 
 using Documenter
+import JSON
+import Literate
 import GenXTools
 
 const ROOT = normpath(joinpath(@__DIR__, ".."))
 const SRC = joinpath(@__DIR__, "src")
+const TUTORIAL = joinpath(@__DIR__, "tutorial.jl")
+
+# The width and height that tables and other text output are printed to
+const TEXT_SIZE = ("COLUMNS" => "120", "LINES" => "60")
+
+"""
+    clean(text)
+
+`text`, some output of the tutorial, without the path of the temporary folder that the tutorial works in, as in
+`my_run/config/gen`, and without the list of packages that Julia precompiles for ACORN.
+"""
+clean(text) = replace(text, r"(/[^\s\"'`/\\]+)*/jl_\w+/" => "",
+                      r"Precompiling packages\.\.\.\n.*?successfully precompiled in [^\n]*\n"s => "")
+
+if "notebook" in ARGS
+    # The tutorial links to the site's pages; from notebooks/ the same pages are files in docs/
+    in_repository(text) = replace(text, r"\]\(([a-z_]+\.md)\)" => s"](../docs/\1)")
+    path = withenv(TEXT_SIZE...) do
+        Literate.notebook(TUTORIAL, joinpath(ROOT, "notebooks"); name="tutorial", execute=true, credit=false,
+                          preprocess=in_repository)
+    end
+    notebook = JSON.parsefile(path)
+    for cell in notebook["cells"], output in get(cell, "outputs", [])
+        haskey(output, "text") && (output["text"] = clean(join(output["text"])))
+        # Makie shows a figure as a PNG image and as HTML that holds the same image; keep only the PNG
+        data = get(output, "data", Dict())
+        haskey(data, "image/png") && delete!(data, "text/html")
+    end
+    write(path, JSON.json(notebook, 1))
+    exit()
+end
 
 # Each page of the site and the file in the repository it comes from
 const COPIED = ["index.md" => "README.md",
@@ -53,6 +97,10 @@ function escape_dollars(text)
     return join(lines, '\n')
 end
 
+# The tutorial's page, which write_tutorial makes, with the files whose links lead to it
+const TUTORIAL_FILES = ["tutorial.md" => joinpath("docs", "tutorial.jl"),
+                        "tutorial.md" => joinpath("notebooks", "tutorial.ipynb")]
+
 """
     site_link(link, page, source)
 
@@ -64,9 +112,10 @@ function site_link(link, page, source)
     (startswith(link, "#") || occursin(r"^[a-z]+:", link)) && return link
     path, anchor = match(r"^([^#]*)(#.*)?$", link)
     file = replace(normpath(joinpath(dirname(source), path)), '\\' => '/')
-    at = findfirst(p -> replace(last(p), '\\' => '/') == file, COPIED)
+    pages = vcat(COPIED, TUTORIAL_FILES)
+    at = findfirst(p -> replace(last(p), '\\' => '/') == file, pages)
     at === nothing && return "https://github.com/acorn-model/GenXTools.jl/blob/main/$(file)$(something(anchor, ""))"
-    target = first(COPIED[at])
+    target = first(pages[at])
     return replace(relpath(target, isempty(dirname(page)) ? "." : dirname(page)), '\\' => '/') * something(anchor, "")
 end
 
@@ -84,6 +133,25 @@ function copy_page(page, source)
     mkpath(dirname(target))
     edit = replace(relpath(joinpath(ROOT, source), dirname(target)), '\\' => '/')
     write(target, "```@meta\nEditURL = \"$(edit)\"\n```\n\n", text)
+    return
+end
+
+"""
+    write_tutorial(; run)
+
+Write the tutorial's page, docs/src/tutorial.md, and its notebook, docs/src/tutorial.ipynb, from docs/tutorial.jl.
+With `run`, Literate runs the code and puts its output and plots in the page; the notebook has no output either way.
+"""
+function write_tutorial(; run)
+    edit = replace(relpath(TUTORIAL, SRC), '\\' => '/')
+    meta(text) = "# ```@meta\n# EditURL = \"$(edit)\"\n# ```\n\n" * text
+    # The CommonMark flavor writes a table as text and a figure as a PNG file beside the page; Literate's Documenter
+    # flavor would put both in the page as HTML, the figure as a large inline image
+    withenv(TEXT_SIZE...) do
+        Literate.markdown(TUTORIAL, SRC; name="tutorial", execute=run, flavor=Literate.CommonMarkFlavor(),
+                          preprocess=meta, postprocess=clean, credit=false)
+    end
+    Literate.notebook(TUTORIAL, SRC; name="tutorial", execute=false, credit=false)
     return
 end
 
@@ -182,6 +250,7 @@ const GENXTOOLS_API = Any[GenXTools; [getfield(GenXTools, Symbol(anchor(name)))
 rm(SRC; recursive=true, force=true)
 mkpath(SRC)
 foreach(p -> copy_page(p...), COPIED)
+write_tutorial(; run=!("draft" in ARGS))
 write(joinpath(SRC, "api.md"), API)
 write(joinpath(SRC, "internals.md"), INTERNALS)
 
@@ -195,6 +264,7 @@ makedocs(;
         size_threshold_warn=500_000,
     ),
     pages=["Home" => "index.md",
+           "Tutorial" => "tutorial.md",
            "User guide" => ["From GenX to ACORN" => "running.md",
                             "Commands" => "commands.md",
                             "Inputs" => "inputs.md",
