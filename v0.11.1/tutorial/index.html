@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Tutorial · GenXTools.jl</title><meta name="title" content="Tutorial · GenXTools.jl"/><meta property="og:title" content="Tutorial · GenXTools.jl"/><meta property="twitter:title" content="Tutorial · GenXTools.jl"/><meta name="description" content="Documentation for GenXTools.jl."/><meta property="og:description" content="Documentation for GenXTools.jl."/><meta property="twitter:description" content="Documentation for GenXTools.jl."/><script data-outdated-warner src="../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><script src="../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../">GenXTools.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">Home</a></li><li class="is-active"><a class="tocitem" href>Tutorial</a><ul class="internal"><li><a class="tocitem" href="#Setup"><span>Setup</span></a></li><li><a class="tocitem" href="#The-GenX-case"><span>The GenX case</span></a></li><li><a class="tocitem" href="#Build-the-run-folder"><span>Build the run folder</span></a></li><li><a class="tocitem" href="#Supply-the-hourly-series"><span>Supply the hourly series</span></a></li><li><a class="tocitem" href="#Limit-the-ties-to-GenX&#39;s-flows"><span>Limit the ties to GenX&#39;s flows</span></a></li><li><a class="tocitem" href="#Set-the-options-and-check-the-run"><span>Set the options and check the run</span></a></li><li><a class="tocitem" href="#Run-it"><span>Run it</span></a></li><li><a class="tocitem" href="#Next-steps"><span>Next steps</span></a></li></ul></li><li><span class="tocitem">User guide</span><ul><li><a class="tocitem" href="../running/">From GenX to ACORN</a></li><li><a class="tocitem" href="../commands/">Commands</a></li><li><a class="tocitem" href="../inputs/">Inputs</a></li><li><a class="tocitem" href="../placement/">How units are placed</a></li><li><a class="tocitem" href="../neighbors/">Modeled neighbors</a></li><li><a class="tocitem" href="../outputs/">Outputs</a></li><li><a class="tocitem" href="../data/">Reference tables</a></li></ul></li><li><span class="tocitem">Design notes</span><ul><li><a class="tocitem" href="../design/siting/">Placement of units</a></li><li><a class="tocitem" href="../design/heat-rates/">Corrected heat rates</a></li><li><a class="tocitem" href="../design/transmission/">Ties and interface limits</a></li><li><a class="tocitem" href="../design/neighbors/">Modeled neighbors</a></li><li><a class="tocitem" href="../design/parity/">Checks against the Python version</a></li></ul></li><li><a class="tocitem" href="../api/">API reference</a></li><li><span class="tocitem">For developers</span><ul><li><a class="tocitem" href="../internals/">Internal functions</a></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Tutorial</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Tutorial</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/acorn-model/GenXTools.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/acorn-model/GenXTools.jl/blob/main/docs/tutorial.jl" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Tutorial:-from-a-GenX-solution-to-an-ACORN-run"><a class="docs-heading-anchor" href="#Tutorial:-from-a-GenX-solution-to-an-ACORN-run">Tutorial: from a GenX solution to an ACORN run</a><a id="Tutorial:-from-a-GenX-solution-to-an-ACORN-run-1"></a><a class="docs-heading-anchor-permalink" href="#Tutorial:-from-a-GenX-solution-to-an-ACORN-run" title="Permalink"></a></h1><p>GenX says how much of each technology to build in each zone. ACORN needs units: a name, a bus, a size and a cost. This tutorial takes a small GenX case, turns it into an ACORN run and checks that ACORN accepts it.</p><p><strong>The GenX case is synthetic.</strong> It has the files and names of a real GenX case for New York, but its numbers are made up. The tests of this package use the same case. Nothing here is a result about New York&#39;s grid.</p><p>You will:</p><ul><li>look at a GenX solution;</li><li>build a run folder from it;</li><li>see which gas units are kept and where new wind and solar goes;</li><li>copy hourly series, so that the run can be tried;</li><li>limit New York&#39;s ties to GenX&#39;s flows;</li><li>check the run with ACORN.</li></ul><p>You can <a href="../tutorial.ipynb">download this page as a notebook</a> and run it yourself.</p><h2 id="Setup"><a class="docs-heading-anchor" href="#Setup">Setup</a><a id="Setup-1"></a><a class="docs-heading-anchor-permalink" href="#Setup" title="Permalink"></a></h2><p>You need two repositories: GenXTools.jl, installed as the README describes, and <a href="https://github.com/acorn-model/ACORN.jl">ACORN.jl</a>. The new run starts from ACORN&#39;s example run, and ACORN checks it at the end. Install ACORN&#39;s packages once, in its folder:</p><pre><code class="nohighlight hljs">julia --project=. -e &#39;using Pkg; Pkg.instantiate()&#39;</code></pre><p>The plots use CairoMakie. Add it to your default environment once:</p><pre><code class="nohighlight hljs">julia -e &#39;using Pkg; Pkg.add(&quot;CairoMakie&quot;)&#39;</code></pre><p>Then start Julia in the root of GenXTools.jl with <code>julia --project=.</code> (a notebook started in the repository does the same) and load the packages.</p><pre><code class="language-julia hljs">import GenXTools, JSON
+using CairoMakie, CSV, DataFrames, Dates
+set_theme!(fontsize=13, size=(760, 380), Axis=(xgridvisible=false, ygridvisible=false))
+CairoMakie.activate!(type=&quot;png&quot;, px_per_unit=2)</code></pre><pre><code class="nohighlight hljs">  59 dependencies precompiled but different versions are currently loaded (AbstractTrees, ArgTools, Base64, Compat, Compat → CompatLinearAlgebraExt, DataAPI, DataStructures, DataValueInterfaces, Dates, DocStringExtensions, Downloads, Expat_jll, InteractiveUtils, IteratorInterfaceExtensions, JLLWrappers, JSON, JSON → JSONSerializationExt, JuliaSyntaxHighlighting, LaTeXStrings, LazyJLLWrappers, LibCURL, LibCURL_jll, LibGit2, LibGit2_jll, LibSSH2_jll, Libiconv_jll, Logging, Markdown, Missings, Mmap, MozillaCACerts_jll, NetworkOptions, OpenSSL_jll, OrderedCollections, PCRE2_jll, Parsers, Pkg, Pkg → REPLExt, PrecompileTools, Preferences, Printf, REPL, Reexport, Serialization, SortingAlgorithms, Statistics, StructUtils, StructUtils → StructUtilsTablesExt, StyledStrings, TOML, TableTraits, Tables, Tar, TranscodingStreams, UUIDs, Unicode, Zlib_jll, nghttp2_jll and p7zip_jll). Restart julia to access the new versions. Otherwise, 192 dependents of these packages may trigger further precompilation to work with the unexpected versions.
+</code></pre><p>The tutorial looks for ACORN.jl beside GenXTools.jl. If yours is elsewhere, set the environment variable <code>ACORN_DIR</code> to its folder.</p><pre><code class="language-julia hljs">repo = pkgdir(GenXTools)
+acorn = get(ENV, &quot;ACORN_DIR&quot;, joinpath(dirname(repo), &quot;ACORN.jl&quot;))
+reference = joinpath(acorn, &quot;runs&quot;, &quot;test_run&quot;)
+isdir(reference)</code></pre><pre><code class="nohighlight hljs">true</code></pre><h2 id="The-GenX-case"><a class="docs-heading-anchor" href="#The-GenX-case">The GenX case</a><a id="The-GenX-case-1"></a><a class="docs-heading-anchor-permalink" href="#The-GenX-case" title="Permalink"></a></h2><p>This writes the synthetic case to a temporary folder. With a case of your own, set <code>genx</code> to its folder and skip this step.</p><pre><code class="language-julia hljs">include(joinpath(repo, &quot;test&quot;, &quot;parity&quot;, &quot;fixture.jl&quot;))
+work = mktempdir()
+Fixture.write_fixture(work, joinpath(repo, &quot;test&quot;, &quot;data&quot;))
+genx = joinpath(work, &quot;genx&quot;)
+[folder =&gt; join(readdir(joinpath(genx, folder)), &quot;, &quot;) for folder in readdir(genx)]</code></pre><pre><code class="nohighlight hljs">3-element Vector{Pair{String, String}}:
+ &quot;resources&quot; =&gt; &quot;Thermal.csv&quot;
+   &quot;results&quot; =&gt; &quot;capacity.csv, flow.csv, power_balance.csv&quot;
+    &quot;system&quot; =&gt; &quot;Demand_data.csv, Fuels_data.csv, Network.csv&quot;</code></pre><p>The case has no new transmission lines, so this adds three (GenX&#39;s <code>network_expansion.csv</code> lists every line with its new capacity in MW).</p><pre><code class="language-julia hljs">lines = CSV.read(joinpath(genx, &quot;system&quot;, &quot;Network.csv&quot;), DataFrame)
+new_mw = Dict(&quot;HQ_to_NY_Z_D&quot; =&gt; 300.0, &quot;IESO_to_NY_Z_A&quot; =&gt; 200.0, &quot;NY_Z_C&amp;E_to_NY_Z_G-I&quot; =&gt; 500.0)
+CSV.write(joinpath(genx, &quot;results&quot;, &quot;network_expansion.csv&quot;),
+          DataFrame(Line=lines.Network_Lines,
+                    New_Trans_Capacity=[get(new_mw, name, 0.0) for name in lines.transmission_path_name]));</code></pre><p><code>read_capacity</code> reads the solution. It keeps New York&#39;s resources and puts each in a class, such as <code>battery</code>.</p><pre><code class="language-julia hljs">capacity = GenXTools.read_capacity(genx)
+first(capacity[:, [:resource, :genx_zone, :cls, :EndCap]], 6)</code></pre><pre><code class="nohighlight hljs">6×4 DataFrame
+ Row │ resource                           genx_zone  cls          EndCap
+     │ String                             String     String       Float64
+─────┼────────────────────────────────────────────────────────────────────
+   1 │ NY_Z_A_natural_gas_fired_combine…  A          natural_gas    120.5
+   2 │ NY_Z_C&amp;E_natural_gas_fired_combi…  C&amp;E        natural_gas   1500.3
+   3 │ NY_Z_D_natural_gas_fired_combine…  D          natural_gas      5.0
+   4 │ NY_Z_F_natural_gas_fired_combine…  F          natural_gas   3600.0
+   5 │ NY_Z_G-I_natural_gas_fired_combi…  G-I        natural_gas    900.1
+   6 │ NY_Z_J_natural_gas_fired_combine…  J          natural_gas   3000.7</code></pre><p>GenX has eight zones in New York. Two of them cover several of ACORN&#39;s: <code>C&amp;E</code> is zones C and E, and <code>G-I</code> is zones G, H and I. The plot adds up each zone&#39;s capacity by type.</p><pre><code class="language-julia hljs">types = [&quot;Nuclear&quot; =&gt; [&quot;nuclear&quot;], &quot;Hydro&quot; =&gt; [&quot;hydro&quot;], &quot;Gas&quot; =&gt; [&quot;natural_gas&quot;], &quot;Hydrogen&quot; =&gt; [&quot;hydrogen&quot;],
+         &quot;Wind&quot; =&gt; [&quot;onshore_wind_existing&quot;, &quot;onshore_wind_new&quot;, &quot;offshore_wind&quot;],
+         &quot;Solar&quot; =&gt; [&quot;solar_existing&quot;, &quot;solar_new&quot;, &quot;distributed_generation&quot;, &quot;rooftop_pv&quot;],
+         &quot;Storage&quot; =&gt; [&quot;battery&quot;, &quot;pumped_hydro&quot;]]
+genx_zones = [&quot;A&quot;, &quot;B&quot;, &quot;C&amp;E&quot;, &quot;D&quot;, &quot;F&quot;, &quot;G-I&quot;, &quot;J&quot;, &quot;K&quot;]
+colors = Dict(&quot;Nuclear&quot; =&gt; &quot;#cc79a7&quot;, &quot;Hydro&quot; =&gt; &quot;#56b4e9&quot;, &quot;Gas&quot; =&gt; &quot;#999999&quot;, &quot;Hydrogen&quot; =&gt; &quot;#d55e00&quot;,
+              &quot;Wind&quot; =&gt; &quot;#0072b2&quot;, &quot;Solar&quot; =&gt; &quot;#e69f00&quot;, &quot;Storage&quot; =&gt; &quot;#009e73&quot;)
+
+fig = Figure(size=(760, 400))
+ax = Axis(fig[1, 1]; xticks=(1:8, genx_zones), xlabel=&quot;GenX zone&quot;, ylabel=&quot;Capacity (GW)&quot;,
+          title=&quot;Capacity in the synthetic GenX case&quot;)
+bottom = zeros(8)
+for (type, classes) in types
+    gw = sum(getindex.(Ref(GenXTools.capacity_by_zone(capacity, c)), genx_zones) for c in classes) ./ 1000
+    barplot!(ax, 1:8, gw; offset=copy(bottom), color=colors[type], label=type)
+    bottom .+= gw
+end
+ylims!(ax, 0, nothing)
+Legend(fig[1, 2], ax; framevisible=false)
+fig</code></pre><p><img src="../tutorial-13.png" alt/></p><h2 id="Build-the-run-folder"><a class="docs-heading-anchor" href="#Build-the-run-folder">Build the run folder</a><a id="Build-the-run-folder-1"></a><a class="docs-heading-anchor-permalink" href="#Build-the-run-folder" title="Permalink"></a></h2><p><code>build_run</code> does most of the work. It reads the GenX case and the reference run, and writes a new run folder. Two more inputs are optional:</p><ul><li><code>cpa_path</code>: a table of sites for new wind and solar. The synthetic case has one, <code>cpa.csv</code>. Real tables of this kind have no offshore wind, so the next cell leaves its offshore site out.</li><li><code>transmission</code>: the case with GenX&#39;s new lines.</li></ul><pre><code class="language-julia hljs">sites = CSV.read(joinpath(work, &quot;cpa.csv&quot;), DataFrame)
+CSV.write(joinpath(work, &quot;sites.csv&quot;), sites[.!occursin.(&quot;offshorewind&quot;, sites.Resource), :])
+
+run_dir = joinpath(work, &quot;my_run&quot;)
+check = GenXTools.build_run(genx, reference, run_dir; cpa_path=joinpath(work, &quot;sites.csv&quot;), transmission=genx);</code></pre><pre><code class="nohighlight hljs">transmission: Source_HQ_D_48 +300.0 MW, Source_IESO_54 +200.0 MW
+transmission: ACORN&#39;s interface_limits for this run is &quot;rna2026&quot;
+wrote my_run/config/gen/thermal_config.csv: 52 gas units, 10387 MW (GenX target x 1: 10527 MW); retired 60 gas units (7118 MW, oldest_first) and all 116 oil/kerosene/coal units (9511 MW)
+ pool  existing_mw  target_mw  kept_mw  error_mw  units_existing  units_retired  units_duplicated  no_units_to_duplicate  kept_mw_by_zone
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ A           531.6      120.5    130.0       9.5               9              7                 0                  false  A 130
+ B           132.2        0.0      0.0       0.0               2              2                 0                  false  B 0
+ C&amp;E        1951.4     1500.3   1540.6      40.3              13              9                 0                  false  C 1443; E 98
+ D           323.0        5.0      0.0      -5.0               2              2                 0                  false  D 0
+ F          3456.1     3600.0   3599.1      -0.9              11              0                 1                  false  F 3599
+ G-I        2545.0      900.1    723.0    -177.1              10              8                 0                  false  G 723; H 0; I 0
+ J          4631.7     3400.9   3405.0       4.1              29              9                 0                  false  J 3405
+ K          3791.2     1000.4    989.0     -11.4              35             23                 0                  false  K 989
+CPA table: iter 1; 12 CPAs in New York; 1 clusters with capacity but no CPA in New York (51 MW, spread over their pools&#39; buses in proportion to the reference run&#39;s capacity instead)
+wrote my_run/config/gen: 6 nuclear, 13 hydrogen, 2 pumped hydro, 39 storage, 23 wind, 20 utility solar, 31 distributed solar and 5 hydro units
+capacity written differs from GenX&#39;s by more than 1 MW:
+ pool  group        genx_mw  written_mw  difference_mw  note
+─────────────────────────────────────────────────────────────
+ A     natural_gas    120.5       130.0            9.5
+ C&amp;E   natural_gas   1500.3      1540.6           40.3
+ C&amp;E   nuclear       2000.0      2149.8          149.8
+ D     natural_gas      5.0         0.0           -5.0
+ G-I   natural_gas    900.1       723.0         -177.1
+ J     natural_gas   3400.9      3405.0            4.1
+ K     natural_gas   1000.4       989.0          -11.4
+biomass not written (left out because it is small): 23 MW in A
+flexible_demand not written (ACORN can shift EV and heat-pump load instead): 71 MW in B
+</code></pre><p>(The paths in this page&#39;s output are shortened: they start in the temporary folder.)</p><p>The folder has the form that ACORN expects. The network and the load tables are copies of the reference run&#39;s, and the tables in <code>config/gen</code> are new.</p><pre><code class="language-julia hljs">filter(endswith(&quot;config.csv&quot;), readdir(joinpath(run_dir, &quot;config&quot;, &quot;gen&quot;)))</code></pre><pre><code class="nohighlight hljs">9-element Vector{String}:
+ &quot;hydro_config.csv&quot;
+ &quot;hydrogen_config.csv&quot;
+ &quot;nuclear_config.csv&quot;
+ &quot;pumped_config.csv&quot;
+ &quot;solar_dpv_config.csv&quot;
+ &quot;solar_upv_config.csv&quot;
+ &quot;storage_config.csv&quot;
+ &quot;thermal_config.csv&quot;
+ &quot;wind_config.csv&quot;</code></pre><h3 id="Compare-the-capacity-with-GenX&#39;s"><a class="docs-heading-anchor" href="#Compare-the-capacity-with-GenX&#39;s">Compare the capacity with GenX&#39;s</a><a id="Compare-the-capacity-with-GenX&#39;s-1"></a><a class="docs-heading-anchor-permalink" href="#Compare-the-capacity-with-GenX&#39;s" title="Permalink"></a></h3><p><code>build_run</code> returns the capacity written beside GenX&#39;s, for each zone (<code>pool</code>) and kind of resource. These rows differ by more than 1 MW.</p><pre><code class="language-julia hljs">check[abs.(check.difference_mw) .&gt; 1, :]</code></pre><pre><code class="nohighlight hljs">9×6 DataFrame
+ Row │ pool    group            genx_mw  written_mw  difference_mw  note
+     │ String  String           Float64  Float64     Float64        String
+─────┼────────────────────────────────────────────────────────────────────────────────────────────────
+   1 │ A       biomass             23.3        0.0         -23.3    left out because it is small
+   2 │ A       natural_gas        120.5      130.0           9.5
+   3 │ B       flexible_demand     70.7        0.0         -70.7    ACORN can shift EV and heat-pump…
+   4 │ C&amp;E     natural_gas       1500.3     1540.6          40.3
+   5 │ C&amp;E     nuclear           2000.0     2149.83        149.833
+   6 │ D       natural_gas          5.0        0.0          -5.0
+   7 │ G-I     natural_gas        900.1      723.0        -177.1
+   8 │ J       natural_gas       3400.9     3405.0           4.1
+   9 │ K       natural_gas       1000.4      989.0         -11.4</code></pre><ul><li>Existing gas and nuclear units are kept or retired whole, so their sum misses GenX&#39;s capacity by part of a unit.</li><li>Biomass and flexible demand are not written. The column <code>note</code> gives the reason.</li></ul><p>Every other resource is within 1 MW of GenX&#39;s capacity.</p><h3 id="Gas-units"><a class="docs-heading-anchor" href="#Gas-units">Gas units</a><a id="Gas-units-1"></a><a class="docs-heading-anchor-permalink" href="#Gas-units" title="Permalink"></a></h3><p>The gas units start from New York&#39;s existing ones. In each zone, units are retired from the oldest on, and a unit goes only if that brings the zone closer to GenX&#39;s capacity. If GenX has more gas than exists, units are copied.</p><pre><code class="language-julia hljs">gas = CSV.read(joinpath(run_dir, &quot;config&quot;, &quot;gen&quot;, &quot;thermal_config_matching.csv&quot;), DataFrame)
+gas[:, [:pool, :existing_mw, :target_mw, :kept_mw, :units_existing, :units_retired, :units_duplicated]]</code></pre><pre><code class="nohighlight hljs">8×7 DataFrame
+ Row │ pool       existing_mw  target_mw  kept_mw  units_existing  units_retired  units_duplicated
+     │ DataStri…  Float64      Float64    Float64  Int64           Int64          Int64
+─────┼─────────────────────────────────────────────────────────────────────────────────────────────
+   1 │ A                531.6      120.5    130.0               9              7                 0
+   2 │ B                132.2        0.0      0.0               2              2                 0
+   3 │ C&amp;E             1951.4     1500.3   1540.6              13              9                 0
+   4 │ D                323.0        5.0      0.0               2              2                 0
+   5 │ F               3456.1     3600.0   3599.1              11              0                 1
+   6 │ G-I             2545.0      900.1    723.0              10              8                 0
+   7 │ J               4631.7     3400.9   3405.0              29              9                 0
+   8 │ K               3791.2     1000.4    989.0              35             23                 0</code></pre><pre><code class="language-julia hljs">fig = Figure(size=(760, 380))
+ax = Axis(fig[1, 1]; xticks=(1:8, gas.pool), xlabel=&quot;GenX zone&quot;, ylabel=&quot;Gas capacity (GW)&quot;,
+          title=&quot;Gas capacity before and after matching (synthetic GenX case)&quot;)
+for (i, (column, label, color)) in enumerate([(:existing_mw, &quot;Existing units&quot;, &quot;#cccccc&quot;),
+                                              (:target_mw, &quot;GenX&quot;, &quot;#d55e00&quot;),
+                                              (:kept_mw, &quot;Written to the run&quot;, &quot;#0072b2&quot;)])
+    barplot!(ax, (1:8) .+ 0.27 * (i - 2), gas[!, column] ./ 1000; width=0.25, color, label)
+end
+ylims!(ax, 0, nothing)
+axislegend(ax; position=:lt, framevisible=false)
+fig</code></pre><p><img src="../tutorial-22.png" alt/></p><p>Zone F is the only one where GenX has more gas than exists, by 144 MW, so one unit is copied. In zones G to I, 723 MW is written for GenX&#39;s 900 MW. Before the last retirement there, the zones had 1,316 MW, which is further from 900 MW.</p><pre><code class="language-julia hljs">gas_units = CSV.read(joinpath(run_dir, &quot;config&quot;, &quot;gen&quot;, &quot;thermal_config.csv&quot;), DataFrame)
+first(gas_units[:, [:Name, :zone, :bus_id, :Pmax, :HeatRateLM_1]], 5)</code></pre><pre><code class="nohighlight hljs">5×5 DataFrame
+ Row │ Name             zone       bus_id  Pmax     HeatRateLM_1
+     │ DataStri…        DataStri…  Int64   Float64  Float64
+─────┼───────────────────────────────────────────────────────────
+   1 │ Indeck-Olean     A              61     84.0       7.06833
+   2 │ Jamestown 7      A              60     46.0       6.08372
+   3 │ Beaver Falls     E              47     98.0       6.13425
+   4 │ Carr St.-E. Syr  C              51    122.6       6.73399
+   5 │ Independence     C              50   1218.0       6.67226</code></pre><h3 id="Wind-and-solar"><a class="docs-heading-anchor" href="#Wind-and-solar">Wind and solar</a><a id="Wind-and-solar-1"></a><a class="docs-heading-anchor-permalink" href="#Wind-and-solar" title="Permalink"></a></h3><p>Each site for new wind and solar connects to the nearest bus in its zone. Sites of the same GenX resource at the same bus become one unit. <code>sites.csv</code> in the run lists the units, and where each one&#39;s weather should come from.</p><pre><code class="language-julia hljs">units = CSV.read(joinpath(run_dir, &quot;config&quot;, &quot;gen&quot;, &quot;sites.csv&quot;), DataFrame)
+combine(groupby(units, [:cls, :source]), nrow =&gt; :units, :Pmax =&gt; (x -&gt; round(sum(x); digits=1)) =&gt; :mw)</code></pre><pre><code class="nohighlight hljs">8×4 DataFrame
+ Row │ cls                    source           units  mw
+     │ DataStri…              DataStri…        Int64  Float64
+─────┼────────────────────────────────────────────────────────
+   1 │ onshore_wind_new       cpa                  6   1745.5
+   2 │ onshore_wind_existing  reference           12   1818.6
+   3 │ onshore_wind_new       reference            4     50.7
+   4 │ offshore_wind          lease                1   1523.8
+   5 │ solar_new              cpa                  6   8736.2
+   6 │ solar_existing         reference           14    133.6
+   7 │ distributed_solar      bus load            31   9124.8
+   8 │ hydro                  reference plant      5   4202.8</code></pre><p>The column <code>source</code> says how a unit was placed:</p><ul><li><code>cpa</code>: from the table of sites.</li><li><code>lease</code>: at an offshore lease site, from the package&#39;s own table.</li><li><code>reference</code>: spread over the buses in proportion to the reference run&#39;s units. This is used for existing capacity, and for new resources without a site in New York.</li><li><code>bus load</code>: spread over the buses in proportion to their load.</li><li><code>reference plant</code>: at the reference run&#39;s hydro plants.</li></ul><p>The map draws the units placed by a site, with a line to the unit&#39;s bus.</p><pre><code class="language-julia hljs">buses = CSV.read(joinpath(run_dir, &quot;config&quot;, &quot;grid&quot;, &quot;bus_config.csv&quot;), DataFrame)
+ny = buses[in.(buses.zone, Ref(string.(&#39;A&#39;:&#39;K&#39;))), :]
+spot = Dict(b.busIdx =&gt; Point2f(b.xcoord, b.ycoord) for b in eachrow(buses))
+
+fig = Figure(size=(760, 480))
+ax = Axis(fig[1, 1]; xlabel=&quot;Longitude (°E)&quot;, ylabel=&quot;Latitude (°N)&quot;, aspect=AxisAspect(1.5),
+          title=&quot;New wind and solar units and their buses (synthetic GenX case)&quot;)
+sited = units[in.(units.source, Ref([&quot;cpa&quot;, &quot;lease&quot;])), :]
+for u in eachrow(sited)
+    lines!(ax, [Point2f(u.longitude, u.latitude), spot[u.bus_id]]; color=(:black, 0.6), linewidth=1)
+end
+scatter!(ax, ny.xcoord, ny.ycoord; color=:white, strokecolor=:black, strokewidth=1, markersize=8, label=&quot;Bus&quot;)
+for (label, kinds, color, marker) in [(&quot;Onshore wind&quot;, [&quot;onshore_wind_new&quot;], &quot;#0072b2&quot;, :circle),
+                                      (&quot;Offshore wind&quot;, [&quot;offshore_wind&quot;], &quot;#56b4e9&quot;, :diamond),
+                                      (&quot;Utility solar&quot;, [&quot;solar_new&quot;], &quot;#e69f00&quot;, :rect)]
+    k = in.(sited.cls, Ref(kinds))
+    scatter!(ax, sited.longitude[k], sited.latitude[k]; color, marker, label,
+             markersize=8 .+ 0.35 .* sqrt.(sited.Pmax[k]))
+end
+for z in unique(ny.zone)
+    here = ny[ny.zone .== z, :]
+    text!(ax, sum(here.xcoord) / nrow(here), sum(here.ycoord) / nrow(here); text=z, color=:gray50, font=:bold,
+          align=(:center, :center))
+end
+Legend(fig[1, 2], ax; framevisible=false)
+fig</code></pre><p><img src="../tutorial-28.png" alt/></p><p>Each letter is at the middle of a zone&#39;s buses. Larger markers have more capacity. The offshore unit is at Empire Wind 1&#39;s lease area, which connects to a bus in New York City. It takes all of GenX&#39;s offshore wind in zone J, 1,524 MW, whatever the size of the actual project.</p><h3 id="Limits-on-ties-and-interfaces"><a class="docs-heading-anchor" href="#Limits-on-ties-and-interfaces">Limits on ties and interfaces</a><a id="Limits-on-ties-and-interfaces-1"></a><a class="docs-heading-anchor-permalink" href="#Limits-on-ties-and-interfaces" title="Permalink"></a></h3><p>The run&#39;s limits are in <code>config/grid</code>. <code>transmission_expansion.csv</code> says what GenX&#39;s new lines did to them.</p><pre><code class="language-julia hljs">new_lines = CSV.read(joinpath(run_dir, &quot;config&quot;, &quot;grid&quot;, &quot;transmission_expansion.csv&quot;), DataFrame)
+new_lines[new_lines.new_mw .&gt; 0, [:genx_line, :new_mw, :target, :change_mw]]</code></pre><pre><code class="nohighlight hljs">5×4 DataFrame
+ Row │ genx_line             new_mw   target           change_mw
+     │ DataStri…             Float64  DataStri…        Float64
+─────┼───────────────────────────────────────────────────────────
+   1 │ NY_Z_C&amp;E_to_NY_Z_G-I    500.0  E-G                    0.0
+   2 │ NY_Z_C&amp;E_to_NY_Z_G-I    500.0  E-F+E-G                0.0
+   3 │ NY_Z_C&amp;E_to_NY_Z_G-I    500.0  E-G+F-G+ISONE-G        0.0
+   4 │ HQ_to_NY_Z_D            300.0  Source_HQ_D_48       300.0
+   5 │ IESO_to_NY_Z_A          200.0  Source_IESO_54       200.0</code></pre><p>The lines to Hydro-Québec and Ontario raise the limits of those ties. The line inside New York, from zones C and E to zones G to I, changes nothing by default: NYISO&#39;s limits already include the lines it expects in the coming years, and GenX may have built the same ones. <code>add_genx_builds=true</code> adds them.</p><h2 id="Supply-the-hourly-series"><a class="docs-heading-anchor" href="#Supply-the-hourly-series">Supply the hourly series</a><a id="Supply-the-hourly-series-1"></a><a class="docs-heading-anchor-permalink" href="#Supply-the-hourly-series" title="Permalink"></a></h2><p>ACORN needs the hourly output of each wind and solar unit. For a study, compute it from weather data with <a href="https://github.com/acorn-model/GridWeather.jl">GridWeather.jl</a>. To try the run, <code>borrow_series</code> copies the series of the reference run&#39;s nearest unit of the same kind.</p><pre><code class="language-julia hljs">series_dir = joinpath(run_dir, &quot;time_series&quot;)
+borrowed = GenXTools.borrow_series(run_dir, reference, joinpath(acorn, &quot;time_series&quot;, &quot;historical&quot;), [1983], series_dir)
+combine(groupby(borrowed, :file), nrow =&gt; :units, :km =&gt; maximum =&gt; :farthest_km)</code></pre><pre><code class="nohighlight hljs">2×3 DataFrame
+ Row │ file    units  farthest_km
+     │ String  Int64  Float64
+─────┼────────────────────────────
+   1 │ wind       23       44.863
+   2 │ solar      51      100.478</code></pre><p>The new folder also links to the reference run&#39;s load and hydro series.</p><pre><code class="language-julia hljs">readdir(series_dir)</code></pre><pre><code class="nohighlight hljs">8-element Vector{String}:
+ &quot;borrowed_series.csv&quot;
+ &quot;hydro_1983.csv&quot;
+ &quot;load_baseline_1983.csv&quot;
+ &quot;load_comstock_1983.csv&quot;
+ &quot;load_ev_1983.csv&quot;
+ &quot;load_resstock_1983.csv&quot;
+ &quot;solar_1983.csv&quot;
+ &quot;wind_1983.csv&quot;</code></pre><h2 id="Limit-the-ties-to-GenX&#39;s-flows"><a class="docs-heading-anchor" href="#Limit-the-ties-to-GenX&#39;s-flows">Limit the ties to GenX&#39;s flows</a><a id="Limit-the-ties-to-GenX&#39;s-flows-1"></a><a class="docs-heading-anchor-permalink" href="#Limit-the-ties-to-GenX&#39;s-flows" title="Permalink"></a></h2><p>By default, ACORN may trade over each tie up to its limit. <code>build_ties</code> writes hourly limits from GenX&#39;s flows instead. GenX solves only some days of the year, so each day of 1983 takes the flows of the GenX day whose load in New York is most similar, among those within 45 calendar days.</p><pre><code class="language-julia hljs">caps, day_map, tie_summary = GenXTools.build_ties(genx, run_dir, series_dir, 1983, series_dir)
+tie_summary[:, [:source, :import_mw, :import_cap_mean, :export_mw, :export_cap_mean]]</code></pre><pre><code class="nohighlight hljs">10×5 DataFrame
+ Row │ source                      import_mw  import_cap_mean  export_mw  export_cap_mean
+     │ String                      Float64    Float64          Float64    Float64
+─────┼────────────────────────────────────────────────────────────────────────────────────
+   1 │ Source_NEISO_37                1400.0         244.143      1400.0         265.899
+   2 │ Source_IESO_54                 2150.0         337.901      1800.0         371.176
+   3 │ Source_PJM_66                   315.0          57.7886      315.0          58.5474
+   4 │ Source_PJM_67                   660.0         121.081       660.0         122.671
+   5 │ Source_PJM_75                  2000.0        1000.0        2000.0        1000.0
+   6 │ Source_HQ_D_48                 1550.0         258.19       1550.0         238.221
+   7 │ Source_HQ_J_81                 1250.0         360.823      1250.0         257.365
+   8 │ Source_NEISO_HVDC_80            530.0         165.779       530.0         169.138
+   9 │ Source_PJM_HVDC_Neptune_79      660.0         169.369       660.0         161.649
+  10 │ Source_PJM_HTP_VFT_81          1320.0        1230.0        1320.0         315.0</code></pre><p><code>import_mw</code> and <code>export_mw</code> are the tie&#39;s own limits in MW, and the other two columns the averages of the new hourly limits. Two ties have the same limit in every hour, because GenX&#39;s network lacks them: <code>Source_PJM_75</code> (the Ramapo tie) and <code>Source_PJM_HTP_VFT_81</code> (the Hudson Transmission Project and the Linden VFT).</p><p>The next plot shows one tie for two days. When GenX imports, the import limit is GenX&#39;s flow and the export limit is zero. The flows of this synthetic case are random numbers, so they jump from hour to hour. Both days took the same GenX day, so the second repeats the first.</p><pre><code class="language-julia hljs">tie = &quot;Source_NEISO_37&quot;
+hours = 1:48
+fig = Figure()
+ax = Axis(fig[1, 1]; xlabel=&quot;Hour of the year (UTC)&quot;, ylabel=&quot;Limit (MW)&quot;,
+          title=&quot;Hourly limits on the tie to New England at bus 37 (synthetic GenX case)&quot;)
+stairs!(ax, hours, caps[hours, &quot;$(tie)_import&quot;]; color=&quot;#0072b2&quot;, linewidth=1.5, label=&quot;Import&quot;)
+stairs!(ax, hours, .-caps[hours, &quot;$(tie)_export&quot;]; color=&quot;#d55e00&quot;, linewidth=1.5, label=&quot;Export (negative)&quot;)
+hlines!(ax, 0; color=:black, linewidth=1)
+Legend(fig[1, 2], ax; framevisible=false)
+fig</code></pre><p><img src="../tutorial-39.png" alt/></p><p><code>day_map</code> gives the GenX day that each day took.</p><pre><code class="language-julia hljs">first(day_map[:, [:local_date, :genx_date, :days_apart, :rms_distance]], 5)</code></pre><pre><code class="nohighlight hljs">5×4 DataFrame
+ Row │ local_date  genx_date  days_apart  rms_distance
+     │ String      String     Int64       Float64
+─────┼─────────────────────────────────────────────────
+   1 │ 01-01       12-06              26      0.152679
+   2 │ 01-02       12-06              27      0.159014
+   3 │ 01-03       12-06              28      0.174
+   4 │ 01-04       12-06              29      0.131701
+   5 │ 01-05       12-06              30      0.125131</code></pre><h2 id="Set-the-options-and-check-the-run"><a class="docs-heading-anchor" href="#Set-the-options-and-check-the-run">Set the options and check the run</a><a id="Set-the-options-and-check-the-run-1"></a><a class="docs-heading-anchor-permalink" href="#Set-the-options-and-check-the-run" title="Permalink"></a></h2><p>A run&#39;s options are the keys of its <code>simulation.json</code>, which <code>build_run</code> copied from the reference run. Two need a new value:</p><ul><li><code>tie_limits</code>: the name of the hourly limits&#39; files. ACORN puts the year in place of <code>{year}</code>.</li><li><code>ny_nuclear_floor</code>: <code>1.0</code> keeps New York&#39;s nuclear units at full output, as in ACORN&#39;s own example. The run&#39;s tables would let them run down to 60%.</li></ul><p><code>interface_limits</code> also depends on how the run was built. <code>acorn_interface_limits</code> gives its value.</p><pre><code class="language-julia hljs">settings = JSON.parsefile(joinpath(run_dir, &quot;simulation.json&quot;))
+settings[&quot;tie_limits&quot;] = &quot;tie_limits_{year}.csv&quot;
+settings[&quot;ny_nuclear_floor&quot;] = 1.0
+settings[&quot;interface_limits&quot;] = GenXTools.acorn_interface_limits()
+write(joinpath(run_dir, &quot;simulation.json&quot;), JSON.json(settings, 2))
+settings[&quot;interface_limits&quot;]</code></pre><pre><code class="nohighlight hljs">&quot;rna2026&quot;</code></pre><p>ACORN&#39;s <code>scripts/run.jl</code> runs a run folder. With <code>--check</code>, it only checks the options and looks for every input file. It has its own packages, so it runs in a separate Julia process.</p><pre><code class="language-julia hljs">script = joinpath(acorn, &quot;scripts&quot;, &quot;run.jl&quot;)
+run(`$(Base.julia_cmd()) --project=$acorn $script $run_dir 1983 --series $series_dir --check`);</code></pre><pre><code class="nohighlight hljs">The options are valid and no input file is missing for 1983.
+</code></pre><h2 id="Run-it"><a class="docs-heading-anchor" href="#Run-it">Run it</a><a id="Run-it-1"></a><a class="docs-heading-anchor-permalink" href="#Run-it" title="Permalink"></a></h2><p>Without <code>--check</code> and with two options, the same command simulates the first two days with the free solver HiGHS. That takes two to three minutes on a laptop:</p><pre><code class="nohighlight hljs">julia --project=&lt;ACORN.jl&gt; &lt;ACORN.jl&gt;/scripts/run.jl &lt;run folder&gt; 1983 --series &lt;run folder&gt;/time_series \
+    --output &lt;results folder&gt; solver=highs max_steps=2</code></pre><p><a href="https://acorn-model.github.io/ACORN.jl/stable/tutorial/">ACORN&#39;s tutorial</a> reads and plots the results of a run. This run is in a temporary folder, which Julia deletes when it closes. To keep one, set <code>run_dir</code> to a folder of your own.</p><h2 id="Next-steps"><a class="docs-heading-anchor" href="#Next-steps">Next steps</a><a id="Next-steps-1"></a><a class="docs-heading-anchor-permalink" href="#Next-steps" title="Permalink"></a></h2><ul><li><a href="../running/">From a GenX solution to an ACORN run</a> has the same steps from the command line, and the optional ones.</li><li><a href="../placement/">How units are placed</a> describes the rules for every kind of unit.</li><li><a href="../neighbors/">Modeled neighbors</a> gives New England, PJM and Ontario their own generators and load.</li><li><a href="../inputs/">Inputs</a> lists the files and columns that your GenX case needs.</li></ul></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../">« Home</a><a class="docs-footer-nextpage" href="../running/">From GenX to ACORN »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Friday 25 December 2026 00:13">Friday 25 December 2026</span>. Using Julia version 1.12.7.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
