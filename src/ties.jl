@@ -1,5 +1,5 @@
 # Hourly import and export limits for ACORN's fixed-price ties, from GenX's least-cost external flows, or fixed
-# limits for the ties GenX's network lacks. The method is in the docstring of `build_ties`.
+# limits for the ties that GenX's flows into New York don't cover. The method is in the docstring of `build_ties`.
 
 """GenX zones z2 to z9 (the eight NY zones) in the least-cost run's Network.csv."""
 const NY_GENX_ZONES = 2:9
@@ -125,9 +125,9 @@ end
 
 Hourly import and export limits (MW, local hours) for each tie. A tie's row in `tie_map` either names GenX lines, whose
 summed flow times `share` sets its limits in each hour, or gives fixed limits (`fixed_import_mw` and `fixed_export_mw`)
-for every hour, for a tie that GenX's network lacks. `fixed` maps a tie's name to a limit in MW that replaces GenX's
-flows or the row's fixed limits in every hour, for imports and exports alike (for a sensitivity run). Every hourly limit
-is held to the tie's own limit.
+for every hour, for a tie that GenX's flows into New York don't cover. `fixed` maps a tie's name to a limit in MW that
+replaces GenX's flows or the row's fixed limits in every hour, for imports and exports alike (for a sensitivity run).
+Every hourly limit is held to the tie's own limit.
 """
 function tie_caps(gx, day_map::AbstractDataFrame, sources::AbstractDataFrame, tie_map::AbstractDataFrame;
                   fixed=nothing)
@@ -170,7 +170,7 @@ min_hour(x::AbstractMatrix) = argmin(vec(sum(x; dims=1))) - 1
                tie_map_path=nothing, window=45, fixed=nothing, genx_first_day=Date(2012, 1, 1))
         -> (caps, day_map, summary)
 
-Write hourly import and export limits for New York's ties, from the flows in a GenX solution.
+Write hourly import and export limits for a run's ties, from the flows in a GenX solution or from fixed limits.
 
 Each day of the weather year is matched to one of GenX's representative days: the one with the most similar hourly load
 in New York, among those within `window` calendar days. In each hour, a tie's limits come from the flow `f` into New
@@ -178,7 +178,8 @@ York on its GenX lines, and stay within the tie's limits in the run's `external_
 - import limit: `min(import limit of the tie, max(f, 0))`
 - export limit: `min(export limit of the tie, max(-f, 0))`
 
-A tie that GenX's network lacks takes the same limit in every hour, from the table of ties.
+A tie that these flows don't cover takes the same limit in every hour, from the table of ties. These are three ties to
+PJM that GenX's network lacks, and Hydro-Québec's ties to New England and Ontario.
 
 # Arguments
 - `genx_dir`: a GenX case directory with `results/` and `system/`.
@@ -256,13 +257,12 @@ function build_ties(genx_dir::AbstractString, run_dir::AbstractString, ts_dir::A
             "$(length(unique(day_map.genx_rep))) of $(size(gx.load, 1))")
     println("  hour of lowest mean load: GenX $(min_hour(gx.load)), ACORN shifted $(min_hour(local_load)) " *
             "(UTC $(min_hour(utc))); these should agree within an hour or so")
-    imports = [c for c in names(caps) if endswith(c, "_import")]
-    exports = [c for c in names(caps) if endswith(c, "_export")]
-    total_import = vec(sum(Matrix(caps[:, imports]); dims=2))
-    total_export = vec(sum(Matrix(caps[:, exports]); dims=2))
-    println("  total import cap: mean $(pyformat("%.0f", np_mean(total_import))) MW, max " *
+    ny = src[in(NYISO_ZONES).(src.zone), :]        # the ties that end in New York
+    total_import = vec(sum(Matrix(caps[:, ny.source .* "_import"]); dims=2))
+    total_export = vec(sum(Matrix(caps[:, ny.source .* "_export"]); dims=2))
+    println("  New York's total import cap: mean $(pyformat("%.0f", np_mean(total_import))) MW, max " *
             "$(pyformat("%.0f", maximum(total_import))); export cap: mean $(pyformat("%.0f", np_mean(total_export)))" *
             ", max $(pyformat("%.0f", maximum(total_export))); static import total " *
-            "$(pyformat("%.0f", np_sum(src.import_mw)))")
+            "$(pyformat("%.0f", np_sum(ny.import_mw)))")
     return caps, day_map, summary
 end

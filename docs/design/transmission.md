@@ -1,9 +1,9 @@
 # Design: ties and interface limits
 
 This note gives the reasons behind `build --transmission` and `ties`. An *interface* is a group of lines between New
-York's zones that share one limit. A *tie* connects New York to a neighbor. [Transmission](../placement.md#transmission)
-and [`ties`](../commands.md#ties) say what they do. The *least-cost case* is the least-cost solution, under current
-policy, of a GenX study of New York.
+York's zones that share one limit. A *tie* connects two neighboring grids, in most cases New York and a neighbor.
+[Transmission](../placement.md#transmission) and [`ties`](../commands.md#ties) say what they do. The *least-cost case*
+is the least-cost solution, under current policy, of a GenX study of New York.
 
 ## New York's interfaces
 
@@ -61,6 +61,27 @@ As a result, ACORN can import more from PJM than GenX planned with. In the least
 between PJM and New York in each direction. With these limits, ACORN's ties can import up to 3,865 MW and export up to
 2,950 MW in an hour (weather of 2012). The three ties that GenX leaves out add 2,230 MW of imports. ACORN's other ties
 to PJM can import 128 MW less than GenX's lines, which leaves 2,102 MW more.
+
+## Hydro-Québec's ties to New England and Ontario
+
+A run with modeled neighbors can also include Hydro-Québec's trade with New England and Ontario. ACORN's reference run
+doesn't have these ties. You add them as rows of `external_interconnects.csv`, at one of ACORN's buses in each region.
+
+`ties` takes its hourly limits from GenX's flows into New York, and these lines don't end there. The table of ties
+therefore gives each one a fixed limit from GenX's capacities, the same in every hour and in both directions:
+
+| Tie | Name in ACORN | Limit, MW |
+|---|---|---|
+| Québec–New England, lines in service before 2026 | `Source_HQ_NE_35` | 1,826 |
+| New England Clean Energy Connect | `Source_HQ_NECEC_35` | 1,200 |
+| Québec–Ontario | `Source_HQ_ON_103` | 1,930 |
+
+- GenX has one line from Québec to New England, with 1,826 MW. It may add up to 1,200 MW to that line, which is the
+  limit of the New England Clean Energy Connect here.
+- If the tie's limit in the run's `external_interconnects.csv` is lower, `ties` uses that.
+- Imports flow from Québec into the region of the tie's bus, and exports the other way.
+- The number at the end of a name is the bus. For another bus, give `ties` your own table with `--tie-map`.
+- ACORN doesn't use these limits for a tie that follows a schedule (its option `scheduled_ties`).
 
 ## Matching days
 

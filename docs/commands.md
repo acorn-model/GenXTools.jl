@@ -147,7 +147,7 @@ julia --project=. -m GenXTools series --run <ACORN.jl>/runs/<name> --reference <
 
 ## ties
 
-Writes hourly import and export limits for New York's ties, from the flows in a GenX solution.
+Writes hourly import and export limits for a run's ties, from the flows in a GenX solution or from fixed limits.
 
 GenX solves a set of representative days. For each day of the weather year, `ties` picks the representative day whose
 hourly load in New York is most similar, among those at most 45 calendar days away. If there is none, the window grows
@@ -163,6 +163,9 @@ VFT and the Ramapo tie. They get the same limit in every hour, from the package'
 |---|---|---|
 | `Source_PJM_HTP_VFT_81` (Hudson Transmission Project and Linden VFT) | 1,230 MW | 315 MW |
 | `Source_PJM_75` (Ramapo) | 1,000 MW | 1,000 MW |
+
+Hydro-Québec's ties to New England and Ontario, which ACORN's reference run doesn't have, also get fixed limits. [The
+design note](design/transmission.md#hydro-québecs-ties-to-new-england-and-ontario) gives them.
 
 **Reads** the GenX case's flows, power balance, network and demand; the run's ties (`external_interconnects.csv`), load
 tables, distributed solar and small hydro; and the year's load, solar and hydro series.

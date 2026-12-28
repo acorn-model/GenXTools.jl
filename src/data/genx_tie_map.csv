@@ -9,3 +9,6 @@ Source_PJM_HVDC_Neptune_79,NY_Z_K_to_PJM_East,1,,,
 Source_HQ_D_48,HQ_to_NY_Z_D,1,,,
 Source_HQ_J_81,HQ_to_NY_Z_J,1,,,CHPE: 0 MW existing in Network.csv; GenX adds 1250 MW at zero cost (network_expansion.csv)
 Source_PJM_HTP_VFT_81,,0,1230,315,no GenX line: HTP 915 MW (imports only) + Linden VFT 315 MW each way
+Source_HQ_NE_35,,0,1826,1826,Québec to New England before 2026; existing capacity of GenX's HQ_to_NENG_Rest
+Source_HQ_NECEC_35,,0,1200,1200,New England Clean Energy Connect; the most GenX may add to HQ_to_NENG_Rest
+Source_HQ_ON_103,,0,1930,1930,Québec to Ontario; capacity of GenX's IESO_to_HQ
