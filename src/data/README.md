@@ -51,8 +51,10 @@ names of GenX's lines and the tie's share of their summed flow, or one import an
 
 - GenX's two lines to `PJM_Rest`, from A and C&E, go to ACORN's two western PJM ties in proportion to the ties' limits:
   315 MW at bus 66, whose branch runs to Homer City, and 660 MW at bus 67, whose branch runs to East Towanda.
-- The fixed limits are for the three PJM ties that GenX's network lacks. [Ties that GenX leaves
+- Three PJM ties that GenX's network lacks have fixed limits. [Ties that GenX leaves
   out](../../docs/design/transmission.md#ties-that-genx-leaves-out) gives their sources.
+- Hydro-Québec's ties to New England and Ontario, which don't end in New York, also have fixed limits. [The design
+  note](../../docs/design/transmission.md#hydro-québecs-ties-to-new-england-and-ontario) gives them.
 
 **`genx_line_map.csv`** says which of ACORN's limits each GenX line's new capacity changes, for `transmission.jl`. The
 limit is that of an interface, named by its `zones`, or of a tie. A line that ACORN doesn't model has `none`.

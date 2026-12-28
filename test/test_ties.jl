@@ -4,6 +4,7 @@ const NZ = 13
 const LINES = [("NENG_Rest_to_NY_Z_F", 1, 6), ("NY_Z_A_to_NY_Z_B", 2, 3), ("NY_Z_A_to_PJM_Rest", 2, 11),
                ("HQ_to_NY_Z_J", 12, 8)]                                     # name, origin zone, destination zone
 const REP_DOY = [10, 200]                    # calendar days (0-based) the two representative days copy
+const QUEBEC_TIES = ["Source_HQ_NE_35", "Source_HQ_NECEC_35", "Source_HQ_ON_103"]    # not in the test run
 
 function make_genx()
     g = joinpath(scratch(), "genx")
@@ -135,6 +136,16 @@ end
         @test throws(() -> G.tie_caps(gx, day_map, sources, bad), ArgumentError, "negative")
     end
 
+    @testset "Hydro-Québec's ties to New England and Ontario take their lines' capacity" begin
+        tie_map = G.read_table(G.default_tie_map())
+        quebec = DataFrame(source=QUEBEC_TIES, import_mw=[1826.0, 1000.0, 1930.0], export_mw=[1826.0, 1000.0, 0.0])
+        caps = G.tie_caps(G.genx_days(make_genx()), DataFrame(genx_rep=[1, 2]), quebec, tie_map)
+        @test nrow(caps) == 48
+        @test all(==(1826), caps.Source_HQ_NE_35_import) && all(==(1826), caps.Source_HQ_NE_35_export)
+        @test all(==(1000), caps.Source_HQ_NECEC_35_import)               # held to the run's own, lower limit
+        @test all(==(1930), caps.Source_HQ_ON_103_import) && all(==(0), caps.Source_HQ_ON_103_export)
+    end
+
     @testset "matched days stay within the window" begin
         gx = G.genx_days(make_genx())
         load = repeat(collect(range(0.5, 1.0; length=24)), 365) .* gx.peak
@@ -150,19 +161,21 @@ end
         @test G.match_days(load, gx.peak, gx2001; window=45).days_apart[200] == 1
     end
 
-    @testset "the default tie map covers the test run" begin
+    @testset "the default tie map covers the test run and Hydro-Québec's other ties" begin
         tie_map = G.read_table(G.default_tie_map())
-        @test Set(G.sources(DATA).source) == Set(tie_map.source)
+        @test Set(vcat(G.sources(DATA).source, QUEBEC_TIES)) == Set(tie_map.source) && allunique(tie_map.source)
         shared = tie_map[.!ismissing.(tie_map.genx_lines), :]
         for g in groupby(shared, :genx_lines)
             @test isapprox(sum(g.share), 1.0; atol=1e-5)                  # shared lines are split in full
         end
     end
 
-    @testset "the default tie map: fixed PJM ties, and PJM_Rest to the western Sources" begin
+    @testset "the default tie map: fixed limits, and PJM_Rest to the western Sources" begin
         tie_map = G.read_table(G.default_tie_map())
         fixed = Dict(r.source => G.map_fixed(r) for r in eachrow(tie_map) if G.map_fixed(r) !== nothing)
-        @test fixed == Dict("Source_PJM_75" => (1000.0, 1000.0), "Source_PJM_HTP_VFT_81" => (1230.0, 315.0))
+        @test fixed == Dict("Source_PJM_75" => (1000.0, 1000.0), "Source_PJM_HTP_VFT_81" => (1230.0, 315.0),
+                            "Source_HQ_NE_35" => (1826.0, 1826.0), "Source_HQ_NECEC_35" => (1200.0, 1200.0),
+                            "Source_HQ_ON_103" => (1930.0, 1930.0))
         pjm_rest = tie_map[[!ismissing(x) && occursin("PJM_Rest", x) for x in tie_map.genx_lines], :]
         @test pjm_rest.source == ["Source_PJM_66", "Source_PJM_67"]
         @test isapprox(pjm_rest.share, [315, 660] ./ 975; atol=1e-6)    # in proportion to the static limits
