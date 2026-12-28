@@ -39,10 +39,11 @@ resource it decides which units the new run has, how large they are and where th
   new capacity without a table of sites, is spread like the reference run's wind and solar.
 - **Offshore wind**: it goes to the lease sites of the projects that connect to New York City and Long Island.
 - **Storage, distributed solar and hydrogen**: each zone's capacity is spread over its buses in proportion to load.
+- **Biomass**: each zone's capacity becomes one steam unit in each of its NYISO zones, at the bus with the most load.
 - **Hydro and pumped storage**: the reference run's plants, scaled to GenX's capacity.
 
-A table, `capacity_check.csv`, compares the capacity written with GenX's in each zone. Biomass and flexible demand are
-not written, and the table says so.
+A table, `capacity_check.csv`, compares the run's capacity with GenX's in each zone. GenX's flexible demand is left out
+of the run, and the table says so.
 
 GenXTools makes no weather or load data. Hourly wind and solar output can come from
 [GridWeather.jl](https://github.com/acorn-model/GridWeather.jl) and load from

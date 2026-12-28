@@ -333,16 +333,32 @@ lookup(df, key, value, k) = only(df[df[!, key] .== k, value])
         @test all(39.0 .< off.latitude .< 41.5) && all(-74.0 .< off.longitude .< -70.0)
     end
 
+    @testset "biomass: one unit per zone at the neighbors' heat rate and cost" begin
+        cap = capacity_table(("NY_Z_C&E_biomass_1", "biomass", 30.0), ("NY_Z_C&E_biomass_2", "biomass", 20.0),
+                             ("NY_Z_K_biomass_1", "biomass", 10.0), ("NY_Z_K_batteries_1", "battery", 5.0, 20.0))
+        u = G.biomass(cap, make_buses())
+        @test names(u) == [G.ACORN_COLUMNS; "summer_mw"; "winter_mw"]
+        # C and E have 80% and 20% of their pool's load; K's load is at bus 4
+        @test Dict(zip(u.Name, u.Pmax)) == Dict("Biomass_1" => 40.0, "Biomass_3" => 10.0, "Biomass_4" => 10.0)
+        @test Dict(zip(u.bus_id, u.zone)) == Dict(1 => "C", 3 => "E", 4 => "K")
+        @test all(u.UnitType .== "Steam Turbine") && all(u.FuelType .== "Biomass") && all(u.Pmin .== 0)
+        @test all(u.HeatRateLM_1 .== 13.5) && all(u.COST_1 .== 35.0)
+        @test u.summer_mw ≈ u.Pmax .* G.summer_ratio("NY", "Steam Turbine") && u.winter_mw == u.Pmax
+        none = G.biomass(cap[cap.cls .== "battery", :], make_buses())
+        @test nrow(none) == 0 && names(none) == names(u)
+    end
+
     @testset "the capacity check groups classes and notes the groups it does not write" begin
         cap = capacity_table(("NY_Z_K_distributed_generation_1", "distributed_generation", 10.0),
                              ("NY_Z_K_respv_class1_moderate_0", "rooftop_pv", 5.0),
                              ("NY_Z_K_biomass_1", "biomass", 3.0),
                              ("NY_Z_K_trans_light_duty_1", "flexible_demand", 4.0))
-        written = DataFrame(pool=["K"], group=["distributed_solar"], mw=[15.0])
+        written = DataFrame(pool=["K", "K"], group=["distributed_solar", "biomass"], mw=[15.0, 3.0])
         c = G.capacity_check(cap, written)
         @test lookup(c, :group, :difference_mw, "distributed_solar") == 0.0
         @test lookup(c, :group, :note, "distributed_solar") == ""
-        @test lookup(c, :group, :note, "biomass") == "left out because it is small"
+        @test lookup(c, :group, :difference_mw, "biomass") == 0.0
+        @test lookup(c, :group, :note, "biomass") == ""
         @test lookup(c, :group, :note, "flexible_demand") == "ACORN can shift EV and heat-pump load instead"
     end
 end

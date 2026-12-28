@@ -29,7 +29,7 @@ nearest bus. Without the table, new wind and solar goes to the buses where the r
 `build` prints two things to look at:
 
 - how the existing gas units were matched to GenX's gas capacity in each zone;
-- where the capacity written differs from GenX's by more than 1 MW, and what was not written.
+- where the capacity written differs from GenX's by more than 1 MW, and what was left out of the run.
 
 `config/gen/capacity_check.csv` holds the full comparison. [How units are placed](placement.md) explains the rules.
 

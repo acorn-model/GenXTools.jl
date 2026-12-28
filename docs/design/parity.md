@@ -47,11 +47,13 @@ The checks give the commands four options, so that both versions start from the 
 | `rating_temperatures.csv` | is new |
 | the gas and nuclear tables and reports, `capacity_check.csv` | a unit is retired or copied only if that brings its pool closer to GenX's capacity. The Python version retired units until the excess was covered, and copied units until the shortfall was |
 | `hydrogen_config.csv`, `hydrogen_report.csv` | where the matched gas units are retired units, they follow that change |
-| the notes in `capacity_check.csv` | say why biomass and flexible demand are not written |
+| `thermal_config.csv`, `capacity_check.csv` | have New York's biomass, which the Python version left out |
+| the notes in `capacity_check.csv` | say why flexible demand is left out of the run |
 
 The manifest and the copies hold the Julia version's output for the 26 files that the new retirement and copying rules
-change. The tests remove the rating columns and `rating_temperatures.csv` before they compare; `test/test_ratings.jl`
-tests those. `genx_lc.sh` does not remove them, and reports the files as different.
+change. Four of them also have the biomass units. The tests remove the rating columns and `rating_temperatures.csv`
+before they compare; `test/test_ratings.jl` tests those. `genx_lc.sh` does not remove them, and reports the files as
+different.
 
 With one seed, the two versions draw the same gas units until a pool draws a different number of times. The pools after
 it can then draw other units.
