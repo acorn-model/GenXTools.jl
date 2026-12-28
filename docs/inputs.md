@@ -81,8 +81,8 @@ sets how it is written:
 | `solar_photovoltaic_<n>` | existing utility solar |
 | `utilitypv_...` | new utility solar |
 | `distributed_generation_<n>`, `respv_...`, `commpv_...` | distributed solar |
-| `biomass_<n>` | not written |
-| `res_space_heat_cool_<n>`, `comm_space_heat_cool_<n>`, `res_water_heat_<n>`, `comm_water_heat_<n>`, `trans_light_duty_<n>` | flexible demand, not written |
+| `biomass_<n>` | biomass |
+| `res_space_heat_cool_<n>`, `comm_space_heat_cool_<n>`, `res_water_heat_<n>`, `comm_water_heat_<n>`, `trans_light_duty_<n>` | flexible demand, left out of the run |
 
 A technology that fits none of these stops the command with an error, so that no capacity is left out by accident.
 
@@ -155,7 +155,7 @@ column `TimeStamp` and a price for each fuel and region in $/MMBtu.
 
 GenXTools uses the prices to rank gas units by cost, for `--gas-method highest_cost_first` and `lowest_cost_first`, and
 to fill the column `COST_1` of `thermal_config.csv`. Without the file, it ranks the units by heat rate. ACORN prices
-gas units from the fuel price file that its own options name, and does not read this column.
+gas units from the fuel price file that its own options name, and reads `COST_1` only for biomass units.
 
 ## The package's reference tables
 

@@ -44,9 +44,11 @@
 #   pool's oldest kept nuclear unit, else at the pool's bus with the largest baseline load.
 # - Hydro: the reference run's plants in each pool are scaled to GenX's hydro capacity there (conventional and small
 #   hydro together); GenX hydro in a pool with no reference plant is an error.
-# - Biomass and flexible demand are not written. Biomass is left out because it is small. ACORN's flexible_demand
-#   option (v0.3.0 or later) lets the model shift part of each load bus's EV and residential heat-pump load, in place
-#   of GenX's flexible-demand capacity. capacity_check() reports both, each with its note in NOT_WRITTEN.
+# - Biomass: one unit per NYISO zone, at the zone's bus with the largest baseline load. Each pool's capacity is split
+#   over its zones by load.
+# - Flexible demand is not written. ACORN's flexible_demand option (v0.3.0 or later) lets the model shift part of each
+#   load bus's EV and residential heat-pump load, in place of GenX's flexible-demand capacity. capacity_check() reports
+#   it with its note in NOT_WRITTEN.
 
 const MIN_MW = 0.01
 """NIAGARA W (Lewiston) and NEW SEATHED (Blenheim-Gilboa), as in `test_run`."""
@@ -61,9 +63,12 @@ const NEW_NUCLEAR_PMIN = 0.3
 const WIND = ("onshore_wind_existing", "onshore_wind_new", "offshore_wind")
 const SOLAR = ("solar_existing", "solar_new")
 const DISTRIBUTED = ("distributed_generation", "rooftop_pv")
+"""A biomass unit's heat rate (MMBtu/MWh) and cost (\\\$/MWh), in New York and in the neighbors. Both are assumptions
+without a published source."""
+const BIOMASS_HEAT_RATE = 13.5
+const BIOMASS_COST = 35.0
 """The groups that are not written, with the note `capacity_check()` gives each."""
-const NOT_WRITTEN = Dict("biomass" => "left out because it is small",
-                         "flexible_demand" => "ACORN can shift EV and heat-pump load instead")
+const NOT_WRITTEN = Dict("flexible_demand" => "ACORN can shift EV and heat-pump load instead")
 const EXISTING_NUCLEAR = r"nuclear_\d+"
 const NEW_NUCLEAR = r"nuclear_nuclear_moderate_\d+"
 const NUCLEAR_COLUMNS = ["Name", "bus_id", "PG", "QG", "Qmax", "Qmin", "Vn", "Base_power", "Status", "Pmax", "Pmin",
@@ -161,6 +166,19 @@ function pumped_hydro(capacity::AbstractDataFrame, buses::AbstractDataFrame)
     bus = [PUMPED_HYDRO_BUS[p] for p in pools]
     return DataFrame(bus_id=bus, name=["PumpedHydro_Zone$(zone[b])" for b in bus], power_mw=power,
                      zone=[zone[b] for b in bus], energy_mwh=energy)
+end
+
+"""The biomass units of `thermal_config.csv`: each pool's GenX biomass, split over its NYISO zones by baseline load, as
+one steam unit at the bus with the largest load of each zone. The heat rate and cost are those of the neighbors' biomass
+(`BIOMASS_HEAT_RATE`, `BIOMASS_COST`)."""
+function biomass(capacity::AbstractDataFrame, buses::AbstractDataFrame)
+    rows = capacity.cls .== "biomass"
+    pools, (mw,) = group_sum(capacity.genx_zone[rows], capacity.EndCap[rows])
+    units = [thermal_row("Biomass_$(s.bus_id)", "NY", s.zone, s.bus_id, s.latitude, s.longitude, "Steam Turbine",
+                         "Biomass", P * s.share, BIOMASS_HEAT_RATE, BIOMASS_COST, nothing)
+             for (pool, P) in zip(pools, mw) if P > MIN_MW for s in eachrow(split_by_zone_load(pool, buses))]
+    columns = [ACORN_COLUMNS; "summer_mw"; "winter_mw"]
+    return isempty(units) ? DataFrame([c => [] for c in columns]) : DataFrame(units)[:, columns]
 end
 
 """`hydro_config.csv`: the reference run's plants, scaled per pool to GenX's hydro capacity."""

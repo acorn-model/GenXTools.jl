@@ -23,7 +23,8 @@ Three things hold for all of them:
 | Offshore wind | one per GenX resource and lease site | that of the project's connection | GenX's |
 | Hydro | the reference run's plants | that of each plant | GenX's, by scaling the plants |
 | Pumped storage | one in zone A, one in zone F | 54 (Lewiston) and 40 (Blenheim-Gilboa) | GenX's |
-| Biomass, flexible demand | none | | not written |
+| Biomass | one per NYISO zone | the zone's bus with the most load | GenX's |
+| Flexible demand | none | | left out of the run |
 
 *By load* means in proportion to the buses' `load_MW` in the reference run's `load_baseline_config.csv`. A bus without
 load gets nothing.
@@ -140,19 +141,23 @@ The reference run's hydro plants are scaled so that each pool has GenX's hydro c
 reference run's hydro series still fit. Pumped storage sits at New York's two existing plants, with GenX's power and
 energy. If GenX has hydro or pumped storage in a pool without such a plant, `build` stops with an error.
 
-## Capacity that is not written
+## Biomass
 
-- **Biomass** is left out because it is small.
-- **Flexible demand** is left out because ACORN's option `flexible_demand`, on by default, lets the model move part of
-  the load of electric vehicles and heat pumps instead.
+Each pool's biomass is split over its NYISO zones by load. Each zone gets one unit in `thermal_config.csv`, at the bus
+with the most load. Its output costs 35 $/MWh and its heat rate is 13.5 MMBtu/MWh. Both are assumptions, as for [the
+neighbors](neighbors.md). A run with biomass needs ACORN 1.8.0 or later.
 
-`capacity_check.csv` lists both, with GenX's capacity.
+## Flexible demand
+
+GenX's flexible demand is left out of the run. ACORN's option `flexible_demand`, on by default, lets the model move part
+of the load of electric vehicles and heat pumps instead. `capacity_check.csv` lists how much flexible demand GenX has in
+each pool.
 
 ## Summer and winter capacity
 
-Each gas, nuclear and hydrogen unit has a winter rating, equal to its capacity, and a summer rating. The summer rating
-is the winter rating times the ratio of summer to winter capacity of New York's existing units of the same type. ACORN
-uses the ratings only if you set its option `thermal_derating` to `"ambient"` or `"both"`.
+Each gas, biomass, nuclear and hydrogen unit has a winter rating, equal to its capacity, and a summer rating. The summer
+rating is the winter rating times the ratio of summer to winter capacity of New York's existing units of the same type.
+ACORN uses the ratings only if you set its option `thermal_derating` to `"ambient"` or `"both"`.
 
 ## Transmission
 

@@ -13,7 +13,7 @@ for the package that makes the weather series.
 
 ### Tables that ACORN reads
 
-**`thermal_config.csv`**, one row per gas unit:
+**`thermal_config.csv`**, one row per gas or biomass unit:
 
 | Column | Holds |
 |---|---|
@@ -24,11 +24,15 @@ for the package that makes the weather series.
 | `Pmax`, `Pmin` | capacity and lowest output |
 | `maxRampAgc`, `maxRamp10`, `maxRamp30`, `maxRamp60` | how far the output can change in 1, 10, 30 and 60 minutes |
 | `HeatRateLM_1`, `HeatRateLM_0` | the straight line fitted to the unit's fuel use: `HeatRateLM_1` × output + `HeatRateLM_0`, in MMBtu/h |
-| `heat_rate`, `COST_1` | the slope `HeatRateLM_1`, and that slope times the mean gas price in $/MWh (or the slope alone without `--fuel-prices`). ACORN reads neither |
+| `heat_rate` | the slope `HeatRateLM_1`. ACORN doesn't read it |
+| `COST_1` | for a biomass unit, its cost in $/MWh. For a gas unit, `heat_rate` times the mean gas price (or `heat_rate` alone without `--fuel-prices`). ACORN reads it only for biomass units |
 | `summer_mw`, `winter_mw` | summer and winter ratings |
 
 The other columns (`HeatRateLM_R2`, `HeatRateQM_...`, `useQM`, `fid`, `HubDist`, `starttime`) are copied from the
 source of the existing units.
+
+A biomass unit is named `Biomass_<bus>` and has its bus's coordinates. Its heat rate is an assumption, its `PTID` is
+-1, and it has no data in these other columns.
 
 **`nuclear_config.csv`**, one row per nuclear unit: `Name`, `bus_id`, `zone`, `Pmax`, `Pmin`, `maxRampAgc`, `maxRamp10`
 and `maxRamp30`, and:

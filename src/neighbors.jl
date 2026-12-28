@@ -67,7 +67,7 @@ const NEIGHBOR_THERMAL = [
     (r"natural_gas_steam_turbine", ("Steam Turbine", "Natural Gas", 10.5, "gas", 0.0)),
     (r"conventional_steam_coal", ("Steam Turbine", "Coal", 10.2, "coal", 0.0)),
     (r"^nuclear"i, ("Nuclear", "Uranium", nothing, nothing, nothing)),
-    (r"biomass", ("Steam Turbine", "Biomass", 13.5, nothing, 35.0)),
+    (r"biomass", ("Steam Turbine", "Biomass", BIOMASS_HEAT_RATE, nothing, BIOMASS_COST)),
     (r"hydrogen_.*_ct", ("Combustion Turbine", "Hydrogen", nothing, nothing, nothing)),
     (r"hydrogen_.*_cc", ("Combined Cycle", "Hydrogen", nothing, nothing, nothing)),
 ]

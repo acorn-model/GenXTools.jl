@@ -108,6 +108,8 @@ function build_run(genx::AbstractString, run::AbstractString, out::AbstractStrin
 
     kept, _, retired = build_gas(genx, joinpath(gen, "thermal_config.csv"); scale=gas_scale, method=gas_method, seed,
                                  fleet_path, fuel_prices, pre_retire, split_combined, case_id, iteration, mga)
+    biomass_units = biomass(cap, buses)
+    nrow(biomass_units) == 0 || write_table(joinpath(gen, "thermal_config.csv"), vcat(kept, biomass_units))
     fleet = read_fleet(fleet_path; fuel_prices)
     fleet = fleet[fleet.FuelType .== "Natural Gas", :]
     if pre_retire !== nothing
@@ -169,6 +171,7 @@ function build_run(genx::AbstractString, run::AbstractString, out::AbstractStrin
     write_table(joinpath(gen, "sites.csv"), sites)
 
     written = vcat(written_rows(pool_of.(kept.zone), "natural_gas", kept.Pmax),
+                   written_rows(pool_of.(biomass_units.zone), "biomass", biomass_units.Pmax),
                    written_rows(pool_of.(nuclear_rows.zone), "nuclear", nuclear_rows.Pmax),
                    written_rows(pool_of.(hydrogen_units.zone), "hydrogen", hydrogen_units.pmax),
                    written_rows(pool_of.(pumped.zone), "pumped_hydro", pumped.power_mw),
@@ -176,9 +179,9 @@ function build_run(genx::AbstractString, run::AbstractString, out::AbstractStrin
                    DataFrame(pool=sites.pool, group=[get(CHECK_GROUP, c, c) for c in sites.cls], mw=sites.Pmax))
     check = capacity_check(cap, written)
     write_table(joinpath(gen, "capacity_check.csv"), check; float_format="%.1f")
-    println("wrote $gen: $(nrow(nuclear_rows)) nuclear, $(nrow(hydrogen_units)) hydrogen, $(nrow(pumped)) pumped " *
-            "hydro, $(nrow(battery)) storage, $(nrow(wind)) wind, $(nrow(upv)) utility solar, $(nrow(dpv)) " *
-            "distributed solar and $(nrow(hydro_units)) hydro units")
+    println("wrote $gen: $(nrow(nuclear_rows)) nuclear, $(nrow(hydrogen_units)) hydrogen, $(nrow(biomass_units)) " *
+            "biomass, $(nrow(pumped)) pumped hydro, $(nrow(battery)) storage, $(nrow(wind)) wind, $(nrow(upv)) " *
+            "utility solar, $(nrow(dpv)) distributed solar and $(nrow(hydro_units)) hydro units")
     off = check[(abs.(check.difference_mw) .> 1) .& (check.note .== ""), :]
     if nrow(off) == 0
         println("capacity written is within 1 MW of GenX's in every pool and group")

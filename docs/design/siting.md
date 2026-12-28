@@ -127,13 +127,14 @@ the least-cost case, so scaling its plants gives the same table for that case.
 Pumped storage in F is at bus 40, as in `test_run`. ACORN's network has a bus named GILBOA (38), but in zone E, while
 the Gold Book lists the Gilboa units in F. The choice of bus within F is an assumption.
 
-## What is not written
+## Biomass and flexible demand
 
-Biomass is left out because it is small: 171 MW in the least-cost case.
+GenX has 171 MW of biomass in the least-cost case, and doesn't say where in a pool the plants are. Each pool's biomass
+is split over its NYISO zones by load, with one steam unit per zone at the bus with the most load.
 
-Flexible demand is 1,219 MW: 1,200 MW of electric vehicle charging and 19 MW of water heating in homes. ACORN's option
-`flexible_demand` covers it instead: the model can serve part of the load of electric vehicles and heat pumps earlier or
-later.
+Flexible demand is 1,219 MW: 1,200 MW of electric vehicle charging and 19 MW of water heating in homes. It is left out
+of the run, because ACORN has its own option for flexible demand, `flexible_demand`. With it, the model can serve part
+of the load of electric vehicles and heat pumps earlier or later.
 
 ## Summer and winter ratings
 

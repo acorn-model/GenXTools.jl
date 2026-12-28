@@ -117,6 +117,8 @@ julia --project=. -m GenXTools gas --genx <GenX case> --out <ACORN.jl>/runs/<nam
 `gas` doesn't change the run's hydrogen units. If the run was built with `--hydrogen-heat-rate plant` or `--within-zone
 anchor`, those units depend on which gas units are retired, so run `build` again instead.
 
+`gas` writes no biomass units. If the run has any, run `build` again, or copy their rows into the new table.
+
 ## series
 
 Copies wind and solar series for the units of a new run, so that it can run before you have series computed from

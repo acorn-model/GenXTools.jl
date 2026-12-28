@@ -129,7 +129,7 @@ filter(endswith("config.csv"), readdir(joinpath(run_dir, "config", "gen")))
 check[abs.(check.difference_mw) .> 1, :]
 
 # - Existing gas and nuclear units are kept or retired whole, so their sum misses GenX's capacity by part of a unit.
-# - Biomass and flexible demand are not written. The column `note` gives the reason.
+# - Flexible demand is left out of the run. The column `note` gives the reason.
 #
 # Every other resource is within 1 MW of GenX's capacity.
 #

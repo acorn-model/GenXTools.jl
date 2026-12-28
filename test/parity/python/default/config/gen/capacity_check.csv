@@ -1,6 +1,6 @@
 pool,group,genx_mw,written_mw,difference_mw,note
 A,battery,859.1,859.1,0.0,
-A,biomass,23.3,0.0,-23.3,left out because it is small
+A,biomass,23.3,23.3,0.0,
 A,distributed_solar,720.8,720.8,0.0,
 A,hydro,2400.1,2400.1,0.0,
 A,natural_gas,120.5,130.0,9.5,
